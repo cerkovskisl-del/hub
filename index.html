@@ -2,7 +2,7 @@
 <html lang="lv">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <title>Līmeņu izvēle</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -21,25 +21,31 @@
       }
     }
   </script>
+  <style>
+    /* Noņem noklusēto zilo mirgošanu telefonā, uzspiežot uz saites */
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex items-center justify-center p-4 sm:p-6 antialiased selection:bg-slate-900 selection:text-white">
+<body class="bg-slate-50 text-slate-900 min-h-dvh flex items-center justify-center px-4 py-8 sm:p-6 antialiased selection:bg-slate-900 selection:text-white">
 
   <!-- Galvenais saturs: 3 tīras līmeņu kartītes -->
-  <main class="w-full max-w-5xl mx-auto">
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+  <main class="w-full max-w-md md:max-w-5xl mx-auto">
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
       
       <!-- 1. LĪMENIS -->
       <a href="https://dfg-sigma-eight.vercel.app/"
-         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:border-slate-300 transition-all duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
-        <div class="w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm active:scale-[0.98] md:hover:shadow-xl md:hover:border-slate-300 transition-all duration-200 md:hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
+        <div class="w-full aspect-[16/9] sm:aspect-[4/3] bg-slate-100 overflow-hidden">
           <img src="https://i.imgur.com/fmDVBsf.png"
                onerror="this.onerror=null; this.src='https://placehold.co/800x600/e2e8f0/334155?text=1.+l%C4%ABmenis';"
                alt="1. līmenis"
-               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+               class="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500">
         </div>
-        <div class="p-5 flex items-center justify-between">
-          <h2 class="text-lg font-semibold text-slate-900">1. līmenis</h2>
-          <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="p-4 sm:p-5 flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-semibold text-slate-900">1. līmenis</h2>
+          <svg class="w-5 h-5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
         </div>
@@ -47,16 +53,16 @@
 
       <!-- 2. LĪMENIS -->
       <a href="#2-limenis"
-         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:border-slate-300 transition-all duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
-        <div class="w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm active:scale-[0.98] md:hover:shadow-xl md:hover:border-slate-300 transition-all duration-200 md:hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
+        <div class="w-full aspect-[16/9] sm:aspect-[4/3] bg-slate-100 overflow-hidden">
           <img src=""
                onerror="this.onerror=null; this.src='https://placehold.co/800x600/e2e8f0/334155?text=2.+l%C4%ABmenis';"
                alt="2. līmenis"
-               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+               class="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500">
         </div>
-        <div class="p-5 flex items-center justify-between">
-          <h2 class="text-lg font-semibold text-slate-900">2. līmenis</h2>
-          <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="p-4 sm:p-5 flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-semibold text-slate-900">2. līmenis</h2>
+          <svg class="w-5 h-5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
         </div>
@@ -64,16 +70,16 @@
 
       <!-- 3. LĪMENIS -->
       <a href="#3-limenis"
-         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:border-slate-300 transition-all duration-300 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
-        <div class="w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm active:scale-[0.98] md:hover:shadow-xl md:hover:border-slate-300 transition-all duration-200 md:hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
+        <div class="w-full aspect-[16/9] sm:aspect-[4/3] bg-slate-100 overflow-hidden">
           <img src=""
                onerror="this.onerror=null; this.src='https://placehold.co/800x600/e2e8f0/334155?text=3.+l%C4%ABmenis';"
                alt="3. līmenis"
-               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+               class="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500">
         </div>
-        <div class="p-5 flex items-center justify-between">
-          <h2 class="text-lg font-semibold text-slate-900">3. līmenis</h2>
-          <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="p-4 sm:p-5 flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-semibold text-slate-900">3. līmenis</h2>
+          <svg class="w-5 h-5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
         </div>
