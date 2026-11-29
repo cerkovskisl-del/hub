@@ -42,7 +42,8 @@
 
   <!-- Galvenais saturs: līmeņu kartītes -->
   <main class="w-full max-w-md md:max-w-5xl mx-auto">
-    <section id="levels-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
+    <div id="loading-indicator" class="text-center text-sm text-slate-400 py-10">Ielādē līmeņus...</div>
+    <section id="levels-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 hidden">
       <!-- Kartītes tiek ielādētas automātiski -->
     </section>
   </main>
@@ -90,25 +91,28 @@
             class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
           <button type="submit"
             class="w-full py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition">
-            + Pievienot līmeni
+            + Pievienot un saglabāt visiem
           </button>
         </form>
 
         <!-- Esošo līmeņu saraksts -->
         <div class="space-y-3">
-          <h3 class="text-sm font-semibold text-slate-900">Esošie līmeņi</h3>
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-900">Esošie līmeņi</h3>
+            <span id="save-status" class="text-xs text-emerald-600 font-medium opacity-0 transition-opacity">Saglabāts visiem!</span>
+          </div>
           <div id="admin-levels-list" class="space-y-3"></div>
         </div>
 
         <!-- Papildu darbības -->
-        <div class="pt-3 border-t border-slate-200 flex flex-wrap gap-2 justify-between items-center">
+        <div class="pt-3 border-t border-slate-200 flex justify-between items-center">
           <button id="reset-defaults" type="button"
             class="text-xs text-slate-500 hover:text-red-600 underline">
             Atjaunot sākotnējos
           </button>
-          <button id="copy-html" type="button"
-            class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 transition">
-            Kopēt gatavo HTML kodu
+          <button id="save-all-btn" type="button"
+            class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 transition">
+            Saglabāt izmaiņas
           </button>
         </div>
       </div>
@@ -117,8 +121,9 @@
   </div>
 
   <script>
+    // Tavs Firebase ceļš (neietekmēs tavu otru projektu, jo izmanto mapīti /mana_lapa_limeni)
+    const FIREBASE_DB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app/mana_lapa_limeni.json";
     const SECRET_CODE = 'sebisloh';
-    const STORAGE_KEY = 'custom_levels_v1';
 
     const DEFAULT_LEVELS = [
       {
@@ -138,16 +143,18 @@
       }
     ];
 
-    let levels = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_LEVELS);
+    let levels = structuredClone(DEFAULT_LEVELS);
     let isUnlocked = false;
 
     const gridEl = document.getElementById('levels-grid');
+    const loadingEl = document.getElementById('loading-indicator');
     const modalEl = document.getElementById('console-modal');
     const authView = document.getElementById('auth-view');
     const adminView = document.getElementById('admin-view');
     const passInput = document.getElementById('pass-input');
     const authError = document.getElementById('auth-error');
     const adminListEl = document.getElementById('admin-levels-list');
+    const saveStatusEl = document.getElementById('save-status');
 
     function escapeHtml(str) {
       return String(str)
@@ -157,10 +164,46 @@
         .replace(/"/g, '"');
     }
 
-    function saveLevels() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(levels));
+    function showSavedBadge() {
+      saveStatusEl.classList.remove('opacity-0');
+      setTimeout(() => saveStatusEl.classList.add('opacity-0'), 2000);
+    }
+
+    async function loadLevels() {
+      try {
+        const res = await fetch(FIREBASE_DB_URL);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          levels = data.filter(Boolean);
+        } else {
+          await pushToFirebase();
+        }
+      } catch (err) {
+        console.error('Kļūda ielādējot datus:', err);
+      }
+
+      loadingEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+      renderLevels();
+    }
+
+    async function pushToFirebase() {
+      try {
+        await fetch(FIREBASE_DB_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(levels)
+        });
+        showSavedBadge();
+      } catch (err) {
+        alert('Neizdevās saglabāt datubāzē.');
+      }
+    }
+
+    async function saveLevels() {
       renderLevels();
       renderAdminList();
+      await pushToFirebase();
     }
 
     function renderLevels() {
@@ -223,7 +266,6 @@
       saveLevels();
     };
 
-    // Atvērt konsoli
     document.getElementById('secret-logo').addEventListener('click', () => {
       modalEl.classList.remove('hidden');
       authError.classList.add('hidden');
@@ -239,7 +281,6 @@
       }
     });
 
-    // Aizvērt konsoli
     document.getElementById('close-modal').addEventListener('click', () => {
       modalEl.classList.add('hidden');
     });
@@ -248,7 +289,6 @@
       if (e.target === modalEl) modalEl.classList.add('hidden');
     });
 
-    // Paroles pārbaude
     document.getElementById('auth-form').addEventListener('submit', (e) => {
       e.preventDefault();
       if (passInput.value.trim() === SECRET_CODE) {
@@ -263,8 +303,7 @@
       }
     });
 
-    // Pievienot jaunu līmeni
-    document.getElementById('add-level-form').addEventListener('submit', (e) => {
+    document.getElementById('add-level-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const title = document.getElementById('new-title').value.trim();
       const url = document.getElementById('new-url').value.trim();
@@ -272,31 +311,20 @@
       if (!title || !url) return;
 
       levels.push({ title, url, img });
-      saveLevels();
+      await saveLevels();
       e.target.reset();
     });
 
-    // Atjaunot sākotnējos
-    document.getElementById('reset-defaults').addEventListener('click', () => {
+    document.getElementById('reset-defaults').addEventListener('click', async () => {
       levels = structuredClone(DEFAULT_LEVELS);
-      saveLevels();
+      await saveLevels();
     });
 
-    // Nokopēt aktuālo HTML ar iešūtiem datiem
-    document.getElementById('copy-html').addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      const currentHtml = document.documentElement.outerHTML.replace(
-        /const DEFAULT_LEVELS = \[[\s\S]*?\];/,
-        `const DEFAULT_LEVELS = ${JSON.stringify(levels, null, 2)};`
-      );
-      await navigator.clipboard.writeText('<!DOCTYPE html>\n' + currentHtml);
-      const oldText = btn.textContent;
-      btn.textContent = 'Nokopēts!';
-      setTimeout(() => (btn.textContent = oldText), 2000);
+    document.getElementById('save-all-btn').addEventListener('click', async () => {
+      await saveLevels();
     });
 
-    // Sākotnējā ielāde
-    renderLevels();
+    loadLevels();
   </script>
 </body>
 </html>
