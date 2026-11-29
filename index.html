@@ -22,71 +22,281 @@
     }
   </script>
   <style>
-    /* Noņem noklusēto zilo mirgošanu telefonā, uzspiežot uz saites */
-    a {
+    a, button {
       -webkit-tap-highlight-color: transparent;
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-dvh flex items-center justify-center px-4 py-8 sm:p-6 antialiased selection:bg-slate-900 selection:text-white">
+<body class="bg-slate-50 text-slate-900 min-h-dvh flex items-center justify-center px-4 py-14 sm:p-6 antialiased selection:bg-slate-900 selection:text-white relative">
 
-  <!-- Galvenais saturs: 3 tīras līmeņu kartītes -->
+  <!-- Diskrēts logo augšējā kreisajā stūrī -->
+  <button id="secret-logo" aria-label="Izvēlne"
+    class="fixed top-4 left-4 z-30 w-9 h-9 rounded-xl bg-white/80 backdrop-blur border border-slate-200/80 shadow-sm flex items-center justify-center text-slate-500 hover:text-slate-900 hover:border-slate-300 active:scale-95 transition-all">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <circle cx="17.5" cy="17.5" r="3.5" />
+    </svg>
+  </button>
+
+  <!-- Galvenais saturs: līmeņu kartītes -->
   <main class="w-full max-w-md md:max-w-5xl mx-auto">
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
-      
-      <!-- 1. LĪMENIS -->
-      <a href="https://dfg-sigma-eight.vercel.app/"
-         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm active:scale-[0.98] md:hover:shadow-xl md:hover:border-slate-300 transition-all duration-200 md:hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
-        <div class="w-full aspect-[16/9] sm:aspect-[4/3] bg-slate-100 overflow-hidden">
-          <img src="https://i.imgur.com/fmDVBsf.png"
-               onerror="this.onerror=null; this.src='https://placehold.co/800x600/e2e8f0/334155?text=1.+l%C4%ABmenis';"
-               alt="1. līmenis"
-               class="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500">
-        </div>
-        <div class="p-4 sm:p-5 flex items-center justify-between">
-          <h2 class="text-base sm:text-lg font-semibold text-slate-900">1. līmenis</h2>
-          <svg class="w-5 h-5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-          </svg>
-        </div>
-      </a>
-
-      <!-- 2. LĪMENIS -->
-      <a href="#2-limenis"
-         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm active:scale-[0.98] md:hover:shadow-xl md:hover:border-slate-300 transition-all duration-200 md:hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
-        <div class="w-full aspect-[16/9] sm:aspect-[4/3] bg-slate-100 overflow-hidden">
-          <img src=""
-               onerror="this.onerror=null; this.src='https://placehold.co/800x600/e2e8f0/334155?text=2.+l%C4%ABmenis';"
-               alt="2. līmenis"
-               class="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500">
-        </div>
-        <div class="p-4 sm:p-5 flex items-center justify-between">
-          <h2 class="text-base sm:text-lg font-semibold text-slate-900">2. līmenis</h2>
-          <svg class="w-5 h-5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-          </svg>
-        </div>
-      </a>
-
-      <!-- 3. LĪMENIS -->
-      <a href="https://steal-theta.vercel.app/"
-         class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm active:scale-[0.98] md:hover:shadow-xl md:hover:border-slate-300 transition-all duration-200 md:hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
-        <div class="w-full aspect-[16/9] sm:aspect-[4/3] bg-slate-100 overflow-hidden">
-          <img src=""
-               onerror="this.onerror=null; this.src='https://placehold.co/800x600/e2e8f0/334155?text=3.+l%C4%ABmenis';"
-               alt="3. līmenis"
-               class="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500">
-        </div>
-        <div class="p-4 sm:p-5 flex items-center justify-between">
-          <h2 class="text-base sm:text-lg font-semibold text-slate-900">3. līmenis</h2>
-          <svg class="w-5 h-5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-          </svg>
-        </div>
-      </a>
-
+    <section id="levels-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
+      <!-- Kartītes tiek ielādētas automātiski -->
     </section>
   </main>
 
+  <!-- Konsoles / Admin modālais logs -->
+  <div id="console-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+      
+      <!-- Loga galvene -->
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2 font-mono text-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span>konsole://limeni</span>
+        </div>
+        <button id="close-modal" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
+      </div>
+
+      <!-- 1. SOLIS: Paroles ievade -->
+      <div id="auth-view" class="p-6">
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label for="pass-input" class="block text-xs font-mono uppercase tracking-wider text-slate-500 mb-1.5">Ievadi paroli</label>
+            <input id="pass-input" type="password" autocomplete="off" placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <p id="auth-error" class="hidden text-xs text-red-600 mt-1.5 font-medium">Nepareiza parole.</p>
+          </div>
+          <button type="submit"
+            class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 active:scale-[0.99] transition">
+            Atbloķēt
+          </button>
+        </form>
+      </div>
+
+      <!-- 2. SOLIS: Pārvaldības panelis -->
+      <div id="admin-view" class="hidden flex-1 overflow-y-auto p-5 space-y-6">
+        
+        <!-- Jauna līmeņa pievienošana -->
+        <form id="add-level-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3">
+          <h3 class="text-sm font-semibold text-slate-900">Pievienot jaunu līmeni</h3>
+          <input id="new-title" type="text" required placeholder="Nosaukums (piem., 4. līmenis)"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+          <input id="new-url" type="text" required placeholder="Saites adrese (https://...)"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+          <input id="new-img" type="text" placeholder="Bildes saite (https://...)"
+            class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
+          <button type="submit"
+            class="w-full py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 transition">
+            + Pievienot līmeni
+          </button>
+        </form>
+
+        <!-- Esošo līmeņu saraksts -->
+        <div class="space-y-3">
+          <h3 class="text-sm font-semibold text-slate-900">Esošie līmeņi</h3>
+          <div id="admin-levels-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Papildu darbības -->
+        <div class="pt-3 border-t border-slate-200 flex flex-wrap gap-2 justify-between items-center">
+          <button id="reset-defaults" type="button"
+            class="text-xs text-slate-500 hover:text-red-600 underline">
+            Atjaunot sākotnējos
+          </button>
+          <button id="copy-html" type="button"
+            class="px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 transition">
+            Kopēt gatavo HTML kodu
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const SECRET_CODE = 'sebisloh';
+    const STORAGE_KEY = 'custom_levels_v1';
+
+    const DEFAULT_LEVELS = [
+      {
+        title: '1. līmenis',
+        url: 'https://dfg-sigma-eight.vercel.app/',
+        img: 'https://i.imgur.com/fmDVBsf.png'
+      },
+      {
+        title: '2. līmenis',
+        url: '#2-limenis',
+        img: ''
+      },
+      {
+        title: '3. līmenis',
+        url: 'https://steal-theta.vercel.app/',
+        img: ''
+      }
+    ];
+
+    let levels = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_LEVELS);
+    let isUnlocked = false;
+
+    const gridEl = document.getElementById('levels-grid');
+    const modalEl = document.getElementById('console-modal');
+    const authView = document.getElementById('auth-view');
+    const adminView = document.getElementById('admin-view');
+    const passInput = document.getElementById('pass-input');
+    const authError = document.getElementById('auth-error');
+    const adminListEl = document.getElementById('admin-levels-list');
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function saveLevels() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(levels));
+      renderLevels();
+      renderAdminList();
+    }
+
+    function renderLevels() {
+      gridEl.innerHTML = levels.map((lvl) => {
+        const fallback = `https://placehold.co/800x600/e2e8f0/334155?text=${encodeURIComponent(lvl.title)}`;
+        const imgSrc = lvl.img && lvl.img.trim() ? lvl.img.trim() : fallback;
+        return `
+          <a href="${escapeHtml(lvl.url || '#')}"
+             class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm active:scale-[0.98] md:hover:shadow-xl md:hover:border-slate-300 transition-all duration-200 md:hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <div class="w-full aspect-[16/9] sm:aspect-[4/3] bg-slate-100 overflow-hidden">
+              <img src="${escapeHtml(imgSrc)}"
+                   onerror="this.onerror=null; this.src='${fallback}';"
+                   alt="${escapeHtml(lvl.title)}"
+                   class="w-full h-full object-cover md:group-hover:scale-105 transition-transform duration-500">
+            </div>
+            <div class="p-4 sm:p-5 flex items-center justify-between">
+              <h2 class="text-base sm:text-lg font-semibold text-slate-900">${escapeHtml(lvl.title)}</h2>
+              <svg class="w-5 h-5 sm:w-4 sm:h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function renderAdminList() {
+      adminListEl.innerHTML = levels.map((lvl, idx) => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono text-slate-400">#${idx + 1}</span>
+            <button type="button" onclick="deleteLevel(${idx})"
+              class="text-xs text-red-600 hover:text-red-800 font-medium">
+              Dzēst
+            </button>
+          </div>
+          <input type="text" value="${escapeHtml(lvl.title)}"
+            onchange="updateLevel(${idx}, 'title', this.value)"
+            placeholder="Nosaukums"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-slate-900">
+          <input type="text" value="${escapeHtml(lvl.url)}"
+            onchange="updateLevel(${idx}, 'url', this.value)"
+            placeholder="Saite"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-slate-900">
+          <input type="text" value="${escapeHtml(lvl.img)}"
+            onchange="updateLevel(${idx}, 'img', this.value)"
+            placeholder="Bildes saite"
+            class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono focus:outline-none focus:border-slate-900">
+        </div>
+      `).join('');
+    }
+
+    window.updateLevel = function(index, field, value) {
+      levels[index][field] = value;
+      saveLevels();
+    };
+
+    window.deleteLevel = function(index) {
+      levels.splice(index, 1);
+      saveLevels();
+    };
+
+    // Atvērt konsoli
+    document.getElementById('secret-logo').addEventListener('click', () => {
+      modalEl.classList.remove('hidden');
+      authError.classList.add('hidden');
+      if (isUnlocked) {
+        authView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        renderAdminList();
+      } else {
+        authView.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        passInput.value = '';
+        setTimeout(() => passInput.focus(), 50);
+      }
+    });
+
+    // Aizvērt konsoli
+    document.getElementById('close-modal').addEventListener('click', () => {
+      modalEl.classList.add('hidden');
+    });
+
+    modalEl.addEventListener('click', (e) => {
+      if (e.target === modalEl) modalEl.classList.add('hidden');
+    });
+
+    // Paroles pārbaude
+    document.getElementById('auth-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (passInput.value.trim() === SECRET_CODE) {
+        isUnlocked = true;
+        authView.classList.add('hidden');
+        adminView.classList.remove('hidden');
+        renderAdminList();
+      } else {
+        authError.classList.remove('hidden');
+        passInput.value = '';
+        passInput.focus();
+      }
+    });
+
+    // Pievienot jaunu līmeni
+    document.getElementById('add-level-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('new-title').value.trim();
+      const url = document.getElementById('new-url').value.trim();
+      const img = document.getElementById('new-img').value.trim();
+      if (!title || !url) return;
+
+      levels.push({ title, url, img });
+      saveLevels();
+      e.target.reset();
+    });
+
+    // Atjaunot sākotnējos
+    document.getElementById('reset-defaults').addEventListener('click', () => {
+      levels = structuredClone(DEFAULT_LEVELS);
+      saveLevels();
+    });
+
+    // Nokopēt aktuālo HTML ar iešūtiem datiem
+    document.getElementById('copy-html').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const currentHtml = document.documentElement.outerHTML.replace(
+        /const DEFAULT_LEVELS = \[[\s\S]*?\];/,
+        `const DEFAULT_LEVELS = ${JSON.stringify(levels, null, 2)};`
+      );
+      await navigator.clipboard.writeText('<!DOCTYPE html>\n' + currentHtml);
+      const oldText = btn.textContent;
+      btn.textContent = 'Nokopēts!';
+      setTimeout(() => (btn.textContent = oldText), 2000);
+    });
+
+    // Sākotnējā ielāde
+    renderLevels();
+  </script>
 </body>
 </html>
