@@ -161,6 +161,15 @@
     }
     .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
 
+    /* Nemanāma, smalka poga saitei */
+    .secret-link {
+      opacity: 0.3;
+      transition: opacity 0.2s, color 0.2s;
+    }
+    .secret-link:hover {
+      opacity: 1;
+    }
+
     .run-btn {
       background: var(--green);
       color: #052e16;
@@ -499,6 +508,10 @@
     <div class="brand">
       <span class="brand-dot" id="py-dot" title="Python dzinēja statuss"></span>
       <span>py.lv</span>
+      <!-- Šeit ir pievienota mazā, nemanāmā poga/saite -->
+      <a href="https://python-ten-steel.vercel.app/" target="_blank" class="icon-btn secret-link" title="Papildu saite">
+        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+      </a>
     </div>
 
     <div class="tabs-bar" id="tabs-bar"></div>
