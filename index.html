@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="lv" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>py.lv — Python 3.11</title>
+
+  <!-- CodeMirror -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/indent-fold.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
+
+  <!-- JSZip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Pyodide -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+
+  <style>
+    :root {
+      --bg: #0b0b0c;
+      --surface: #121214;
+      --surface-hover: #1a1a1e;
+      --border: #232329;
+      --text: #ececef;
+      --muted: #7c7c87;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #f7f7f8;
+      --surface-hover: #ededf0;
+      --border: #e4e4e7;
+      --text: #18181b;
+      --muted: #71717a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 48px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      user-select: none;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+      transition: background 0.3s;
+    }
+    .brand-dot.ready { background: var(--green); }
+    .brand-dot.busy { background: var(--accent); animation: pulse 1s infinite; }
+
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      flex: 1;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab:hover { background: var(--surface-hover); color: var(--text); }
+    .tab.active {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .tab-close {
+      opacity: 0.5;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .tab-close:hover { opacity: 1; background: var(--surface-hover); color: var(--red); }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
+
+    .run-btn {
+      background: var(--green);
+      color: #052e16;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .run-btn:hover { opacity: 0.9; }
+    .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .editor-pane {
+      width: 55%;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .resizer {
+      width: 4px;
+      background: var(--border);
+      cursor: col-resize;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .resizer:hover, .resizer.dragging { background: var(--accent); }
+
+    .console-pane {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+    }
+
+    .pane-header {
+      height: 32px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    /* CodeMirror Overrides */
+    .CodeMirror {
+      flex: 1;
+      height: 100%;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .CodeMirror-gutters {
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+    }
+    .CodeMirror-linenumber { color: var(--muted); }
+    .CodeMirror-cursor { border-left: 2px solid var(--accent); }
+    .CodeMirror-activeline-background { background: rgba(125, 125, 140, 0.06); }
+    .cm-s-default .cm-keyword { color: #c084fc; font-weight: 500; }
+    .cm-s-default .cm-builtin { color: #38bdf8; }
+    .cm-s-default .cm-def { color: #60a5fa; }
+    .cm-s-default .cm-string { color: #4ade80; }
+    .cm-s-default .cm-number { color: #fb923c; }
+    .cm-s-default .cm-comment { color: #64748b; font-style: italic; }
+    .cm-s-default .cm-operator { color: #94a3b8; }
+
+    [data-theme="light"] .cm-s-default .cm-keyword { color: #7e22ce; }
+    [data-theme="light"] .cm-s-default .cm-builtin { color: #0284c7; }
+    [data-theme="light"] .cm-s-default .cm-def { color: #1d4ed8; }
+    [data-theme="light"] .cm-s-default .cm-string { color: #15803d; }
+    [data-theme="light"] .cm-s-default .cm-number { color: #c2410c; }
+
+    /* Console Output */
+    .console-output {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .line-err { color: var(--red); }
+    .line-sys { color: var(--muted); font-size: 12px; }
+    .line-in { color: var(--accent); }
+    .err-link {
+      text-decoration: underline;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .err-link:hover { opacity: 0.8; }
+
+    .plot-img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin: 8px 0;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .input-row {
+      display: none;
+      align-items: center;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      gap: 8px;
+    }
+    .input-row.active { display: flex; }
+    .input-prompt {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .input-field {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+    }
+
+    /* Status Bar */
+    .statusbar {
+      height: 24px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .status-group { display: flex; align-items: center; gap: 14px; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .modal h3 { font-size: 15px; margin-bottom: 8px; }
+    .modal p { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+
+    .modal input {
+      width: 100%;
+      padding: 9px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .modal input:focus { border-color: var(--accent); }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Cloud Works List inside Modal */
+    .works-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .work-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .work-item.active-work {
+      border-color: var(--accent);
+    }
+
+    /* Command Palette */
+    .cmd-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cmd-item {
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .cmd-item:hover, .cmd-item.selected { background: var(--surface-hover); }
+    .cmd-key {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* Zen Mode */
+    body.zen .topbar, body.zen .statusbar { display: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 34px;
+      right: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 720px) {
+      .workspace { flex-direction: column; }
+      .editor-pane { width: 100% !important; height: 52%; }
+      .resizer { width: 100%; height: 4px; cursor: row-resize; }
+      .console-pane { height: 48%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden file upload -->
+  <input type="file" id="upload-input" accept=".py,.txt" multiple style="display:none;" onchange="handleFileUpload(event)" />
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" id="py-dot" title="Python dzinēja statuss"></span>
+      <span>py.lv</span>
+    </div>
+
+    <div class="tabs-bar" id="tabs-bar"></div>
+
+    <button class="icon-btn" onclick="createNewFile()" title="Jauns darbs / fails">+ Darbs</button>
+
+    <div style="display:flex; align-items:center; gap:6px;">
+      <select id="examples-select" class="icon-btn" onchange="loadExample(this.value)" title="Piemēri">
+        <option value="">Piemēri...</option>
+        <option value="hello">Sveika, pasaule</option>
+        <option value="calc">Kalkulators (input)</option>
+        <option value="guess">Skaitļu minēšana</option>
+        <option value="plot">Grafiks (matplotlib)</option>
+      </select>
+
+      <button class="icon-btn" onclick="openPkgModal()" title="Instalēt Python pakotnes">Pakotnes</button>
+      <button class="icon-btn" onclick="openCmdPalette()" title="Komandu palete (Ctrl+K)">⌘K</button>
+      <button class="icon-btn" id="admin-btn" onclick="openAdminModal()">🔒 Mākonis</button>
+      <button class="run-btn" id="run-btn" onclick="runCode()" disabled title="Palaist (Ctrl+Enter)">▶ Palaist</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace" id="workspace">
+    <section class="editor-pane" id="editor-pane">
+      <div class="pane-header">
+        <span id="active-filename">darbs_1.py</span>
+        <div style="display:flex; gap:10px;">
+          <span style="cursor:pointer;" onclick="document.getElementById('upload-input').click()" title="Augšupielādēt .py">Augšupielādēt</span>
+          <span style="cursor:pointer;" onclick="downloadActiveFile()" title="Lejupielādēt aktīvo failu">.PY</span>
+          <span style="cursor:pointer;" onclick="downloadZip()" title="Lejupielādēt visus darbus .zip">ZIP</span>
+          <span style="cursor:pointer;" onclick="toggleTheme()" title="Mainīt tēmu">Tēma</span>
+        </div>
+      </div>
+      <textarea id="code-editor"></textarea>
+    </section>
+
+    <div class="resizer" id="resizer"></div>
+
+    <section class="console-pane">
+      <div class="pane-header">
+        <span>Konsole</span>
+        <div style="display:flex; gap:10px;">
+          <span style="cursor:pointer;" onclick="copyConsole()" title="Kopēt izvadi">Kopēt</span>
+          <span style="cursor:pointer;" onclick="clearConsole()">Notīrīt</span>
+        </div>
+      </div>
+      <div class="console-output" id="console-output">
+        <div class="line-sys">Ielādē Python 3.11 vidi...</div>
+      </div>
+      <div class="input-row" id="input-row">
+        <span class="input-prompt" id="input-prompt">></span>
+        <input type="text" class="input-field" id="input-field" autocomplete="off" placeholder="Ievadi un nospied Enter..." />
+      </div>
+    </section>
+  </main>
+
+  <!-- Status Bar -->
+  <footer class="statusbar">
+    <div class="status-group">
+      <span id="status-py">Python 3.11: ielādē...</span>
+      <span id="status-sync" style="cursor:pointer;" onclick="openAdminModal()">Krātuve: Lokāli</span>
+    </div>
+    <div class="status-group">
+      <span id="status-time"></span>
+      <span id="status-cursor">Rinda 1, Kol 1</span>
+    </div>
+  </footer>
+
+  <!-- Admin / JSONBin Cloud Works Modal -->
+  <div class="modal-backdrop" id="admin-modal" onclick="if(event.target===this) closeModal('admin-modal')">
+    <div class="modal">
+      <h3 id="admin-modal-title">🔒 Mākoņa darbi un sinhronizācija</h3>
+      <div id="admin-login-form">
+        <p>Ievadi paroli, lai piekļūtu saviem mākonī saglabātajiem darbiem no datora vai telefona.</p>
+        <input type="password" id="admin-pass-input" placeholder="Parole..." onkeydown="if(event.key==='Enter') checkAdminPassword()" />
+        <div class="modal-actions">
+          <button class="icon-btn" onclick="closeModal('admin-modal')">Atcelt</button>
+          <button class="btn-primary" onclick="checkAdminPassword()">Ieiet</button>
+        </div>
+      </div>
+      <div id="admin-logged-in" style="display:none;">
+        <p style="color:var(--green); margin-bottom:10px;">✓ Pieslēgts mākonim. Visi darbi tiek automātiski saglabāti.</p>
+        <div class="works-list" id="modal-works-list"></div>
+        <div class="modal-actions">
+          <button class="icon-btn" onclick="createNewFile(); renderModalWorksList();">+ Jauns darbs</button>
+          <button class="icon-btn" onclick="syncFromCloud(true)">Atjaunot no mākoņa</button>
+          <button class="btn-danger" onclick="adminLogout()">Iziet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Packages Modal -->
+  <div class="modal-backdrop" id="pkg-modal" onclick="if(event.target===this) closeModal('pkg-modal')">
+    <div class="modal">
+      <h3>📦 Python pakotnes (micropip)</h3>
+      <p>Ievadi pakotnes nosaukumu (piem., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):</p>
+      <input type="text" id="pkg-input" placeholder="numpy" onkeydown="if(event.key==='Enter') installPackage()" />
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeModal('pkg-modal')">Aizvērt</button>
+        <button class="btn-primary" id="pkg-install-btn" onclick="installPackage()">Instalēt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
+  <div class="modal-backdrop" id="cmd-modal" onclick="if(event.target===this) closeModal('cmd-modal')">
+    <div class="modal" style="max-width:460px;">
+      <input type="text" id="cmd-search" placeholder="Meklēt darbību vai darbu..." oninput="filterCommands()" />
+      <div class="cmd-list" id="cmd-list"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // === JSONBin Konfigurācija ===
+    const BIN_ID = "6b0aa40775de94618d31243c";
+    const API_KEY = "$2a$10$YIy/V8S5QLMOmFoyVbloPu6NuaXU7csKVXkjzpSzkZB3Dy/1nZxBm";
+    const PAREIZA_PAROLE = "Kapec12345";
+    const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+    let isAdmin = sessionStorage.getItem("pylv_admin") === "true";
+    let cloudRecordCache = null;
+    let syncTimer = null;
+
+    // === Failu / Darbu stāvoklis ===
+    const DEFAULT_FILES = {
+      "darbs_1.py": `# Sveicināts py.lv Python 3.11 vidē!\n# Vari izveidot 10+ dažādus darbus (spied "+ Darbs") un saglabāt tos mākonī.\n\ndef sveiciens(vards):\n    return f"Sveiks, {vards}! Laipni lūgts kodēt."\n\nprint(sveiciens("Skolēn"))\n\nfor i in range(1, 4):\n    print(f"Solis {i}: {i ** 2}")\n`
+    };
+
+    let files = JSON.parse(localStorage.getItem("pylv_files") || "null") || { ...DEFAULT_FILES };
+    let activeFile = localStorage.getItem("pylv_active") || Object.keys(files)[0] || "darbs_1.py";
+    if (!files[activeFile]) activeFile = Object.keys(files)[0];
+
+    // === CodeMirror inicializācija ===
+    const editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
+      mode: "python",
+      lineNumbers: true,
+      autoCloseBrackets: true,
+      matchBrackets: true,
+      styleActiveLine: true,
+      foldGutter: true,
+      gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
+      indentUnit: 4,
+      tabSize: 4,
+      indentWithTabs: false,
+      extraKeys: {
+        "Ctrl-Enter": () => runCode(),
+        "Cmd-Enter": () => runCode(),
+        "Ctrl-/": "toggleComment",
+        "Cmd-/": "toggleComment",
+        "Tab": (cm) => {
+          if (cm.somethingSelected()) cm.indentSelection("add");
+          else cm.replaceSelection("    ", "end");
+        }
+      }
+    });
+
+    editor.setValue(files[activeFile] || "");
+
+    editor.on("change", () => {
+      files[activeFile] = editor.getValue();
+      saveLocal();
+      scheduleCloudSync();
+    });
+
+    editor.on("cursorActivity", () => {
+      const pos = editor.getCursor();
+      document.getElementById("status-cursor").textContent = `Rinda ${pos.line + 1}, Kol ${pos.ch + 1}`;
+    });
+
+    // === UI un Cilnes ===
+    function renderTabs() {
+      const bar = document.getElementById("tabs-bar");
+      bar.innerHTML = "";
+      Object.keys(files).forEach(name => {
+        const tab = document.createElement("div");
+        tab.className = `tab ${name === activeFile ? "active" : ""}`;
+        tab.onclick = () => switchFile(name);
+        tab.ondblclick = () => renameFile(name);
+        tab.title = "Klikšķini, lai atvērtu · Dubultklikšķis, lai pārsauktu";
+
+        const label = document.createElement("span");
+        label.textContent = name;
+        tab.appendChild(label);
+
+        if (Object.keys(files).length > 1) {
+          const close = document.createElement("span");
+          close.className = "tab-close";
+          close.textContent = "×";
+          close.onclick = (e) => {
+            e.stopPropagation();
+            deleteFile(name);
+          };
+          tab.appendChild(close);
+        }
+        bar.appendChild(tab);
+      });
+      document.getElementById("active-filename").textContent = `${activeFile} (${Object.keys(files).length} darbi)`;
+    }
+
+    function switchFile(name) {
+      if (!files[name]) return;
+      activeFile = name;
+      localStorage.setItem("pylv_active", activeFile);
+      editor.setValue(files[activeFile]);
+      renderTabs();
+    }
+
+    function createNewFile() {
+      let idx = Object.keys(files).length + 1;
+      let name = `darbs_${idx}.py`;
+      while (files[name]) { idx++; name = `darbs_${idx}.py`; }
+      const custom = prompt("Jaunā darba / faila nosaukums:", name);
+      if (!custom) return;
+      const cleanName = custom.endsWith(".py") ? custom : `${custom}.py`;
+      if (files[cleanName]) {
+        showToast("Darbs ar šādu nosaukumu jau eksistē!");
+        return;
+      }
+      files[cleanName] = `# ${cleanName}\n`;
+      saveLocal();
+      scheduleCloudSync();
+      switchFile(cleanName);
+    }
+
+    function renameFile(oldName) {
+      const next = prompt("Jaunais darba nosaukums:", oldName);
+      if (!next || next === oldName) return;
+      const cleanName = next.endsWith(".py") ? next : `${next}.py`;
+      if (files[cleanName]) {
+        showToast("Darbs ar šādu nosaukumu jau eksistē!");
+        return;
+      }
+      files[cleanName] = files[oldName];
+      delete files[oldName];
+      if (activeFile === oldName) activeFile = cleanName;
+      saveLocal();
+      scheduleCloudSync();
+      renderTabs();
+    }
+
+    function deleteFile(name) {
+      if (Object.keys(files).length <= 1) return;
+      if (!confirm(`Dzēst darbu "${name}"?`)) return;
+      delete files[name];
+      if (activeFile === name) activeFile = Object.keys(files)[0];
+      saveLocal();
+      scheduleCloudSync();
+      switchFile(activeFile);
+    }
+
+    function saveLocal() {
+      localStorage.setItem("pylv_files", JSON.stringify(files));
+    }
+
+    // === JSONBin Mākoņa Sinhronizācija ===
+    function updateAdminUI() {
+      const btn = document.getElementById("admin-btn");
+      const status = document.getElementById("status-sync");
+      if (isAdmin) {
+        btn.innerHTML = `🟢 Mākonis (${Object.keys(files).length})`;
+        status.textContent = "Krātuve: Mākonis (Pieslēgts)";
+        document.getElementById("admin-login-form").style.display = "none";
+        document.getElementById("admin-logged-in").style.display = "block";
+        renderModalWorksList();
+      } else {
+        btn.innerHTML = "🔒 Mākonis";
+        status.textContent = "Krātuve: Lokāli";
+        document.getElementById("admin-login-form").style.display = "block";
+        document.getElementById("admin-logged-in").style.display = "none";
+      }
+    }
+
+    function renderModalWorksList() {
+      const list = document.getElementById("modal-works-list");
+      if (!list) return;
+      list.innerHTML = "";
+      Object.keys(files).forEach(name => {
+        const row = document.createElement("div");
+        row.className = `work-item ${name === activeFile ? "active-work" : ""}`;
+        row.innerHTML = `
+          <span style="cursor:pointer; flex:1;" onclick="switchFile('${name}'); closeModal('admin-modal');">${name}</span>
+          <div style="display:flex; gap:6px;">
+            <button class="icon-btn" style="padding:2px 6px;" onclick="renameFile('${name}'); renderModalWorksList();">Pārsaukt</button>
+            ${Object.keys(files).length > 1 ? `<button class="icon-btn" style="padding:2px 6px; color:var(--red);" onclick="deleteFile('${name}'); renderModalWorksList();">Dzēst</button>` : ""}
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function openAdminModal() {
+      updateAdminUI();
+      document.getElementById("admin-modal").classList.add("open");
+      if (!isAdmin) {
+        setTimeout(() => document.getElementById("admin-pass-input").focus(), 50);
+      }
+    }
+
+    function checkAdminPassword() {
+      const val = document.getElementById("admin-pass-input").value;
+      if (val === PAREIZA_PAROLE) {
+        isAdmin = true;
+        sessionStorage.setItem("pylv_admin", "true");
+        document.getElementById("admin-pass-input").value = "";
+        updateAdminUI();
+        showToast("Piekļuve atļauta! Ielādē darbus no mākoņa...");
+        syncFromCloud(false);
+      } else {
+        showToast("Nepareiza parole!");
+      }
+    }
+
+    function adminLogout() {
+      isAdmin = false;
+      sessionStorage.removeItem("pylv_admin");
+      updateAdminUI();
+      closeModal("admin-modal");
+      showToast("Izgāji no mākoņa režīma");
+    }
+
+    async function syncFromCloud(forceOverwrite = false) {
+      if (!isAdmin) return;
+      document.getElementById("status-sync").textContent = "Krātuve: Ielādē...";
+      try {
+        const res = await fetch(`${API_URL}/latest`, {
+          headers: { "X-Master-Key": API_KEY }
+        });
+        const data = await res.json();
+        cloudRecordCache = data.record || {};
+
+        if (cloudRecordCache.py_files && Object.keys(cloudRecordCache.py_files).length > 0) {
+          const isDefaultOnly = Object.keys(files).length === 1 && files["darbs_1.py"] === DEFAULT_FILES["darbs_1.py"];
+          if (forceOverwrite || isDefaultOnly) {
+            files = cloudRecordCache.py_files;
+            saveLocal();
+            switchFile(Object.keys(files)[0]);
+            updateAdminUI();
+            showToast(`Ielādēti ${Object.keys(files).length} darbi no mākoņa!`);
+          } else {
+            // Apvieno mākoņa un lokālos darbus, lai neviens darbs nepazustu
+            files = { ...cloudRecordCache.py_files, ...files };
+            saveLocal();
+            renderTabs();
+            await pushToCloud();
+          }
+        } else {
+          await pushToCloud();
+        }
+        document.getElementById("status-sync").textContent = "Krātuve: Saglabāts mākonī";
+      } catch (e) {
+        document.getElementById("status-sync").textContent = "Krātuve: Savienojuma kļūda";
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (!isAdmin) return;
+      document.getElementById("status-sync").textContent = "Krātuve: Saglabā...";
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(pushToCloud, 1000);
+    }
+
+    async function pushToCloud() {
+      if (!isAdmin) return;
+      try {
+        if (!cloudRecordCache) {
+          const res = await fetch(`${API_URL}/latest`, {
+            headers: { "X-Master-Key": API_KEY }
+          });
+          const data = await res.json();
+          cloudRecordCache = data.record || {};
+        }
+        cloudRecordCache.py_files = files;
+        await fetch(API_URL, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Master-Key": API_KEY
+          },
+          body: JSON.stringify(cloudRecordCache)
+        });
+        document.getElementById("status-sync").textContent = "Krātuve: Saglabāts mākonī";
+        document.getElementById("admin-btn").innerHTML = `🟢 Mākonis (${Object.keys(files).length})`;
+      } catch (e) {
+        document.getElementById("status-sync").textContent = "Krātuve: Kļūda saglabājot";
+      }
+    }
+
+    // === Pyodide Python Izpilde ===
+    let pyodide = null;
+    let inputResolve = null;
+    let inputHistory = [];
+    let historyIdx = -1;
+
+    async function initPython() {
+      try {
+        pyodide = await loadPyodide();
+        document.getElementById("py-dot").classList.add("ready");
+        document.getElementById("status-py").textContent = "Python 3.11: gatavs";
+        document.getElementById("run-btn").disabled = false;
+        clearConsole();
+        appendConsole("Python 3.11 gatavs darbam. Nospied Ctrl+Enter, lai palaistu.\n", "line-sys");
+      } catch (err) {
+        appendConsole("Neizdevās ielādēt Python dzinēju: " + err.message, "line-err");
+      }
+    }
+
+    function appendConsole(text, className = "") {
+      const out = document.getElementById("console-output");
+      const span = document.createElement("span");
+      if (className) span.className = className;
+
+      if (className === "line-err") {
+        const escaped = text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+        span.innerHTML = escaped.replace(/File "([^"]+)", line (\d+)/g, (match, file, line) => {
+          return `<span class="err-link" onclick="jumpToError('${file}', ${line})">${match}</span>`;
+        });
+      } else {
+        span.textContent = text;
+      }
+
+      out.appendChild(span);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    window.jumpToError = function(file, line) {
+      if (files[file]) switchFile(file);
+      const lineIdx = Math.max(0, line - 1);
+      editor.focus();
+      editor.setCursor({ line: lineIdx, ch: 0 });
+    };
+
+    function clearConsole() {
+      document.getElementById("console-output").innerHTML = "";
+    }
+
+    function copyConsole() {
+      const text = document.getElementById("console-output").innerText;
+      navigator.clipboard.writeText(text);
+      showToast("Konsoles saturs nokopēts!");
+    }
+
+    window.requestPyInput = function(promptText) {
+      return new Promise((resolve) => {
+        if (promptText) appendConsole(promptText);
+        const row = document.getElementById("input-row");
+        const field = document.getElementById("input-field");
+        row.classList.add("active");
+        field.value = "";
+        field.focus();
+        inputResolve = resolve;
+      });
+    };
+
+    document.getElementById("input-field").addEventListener("keydown", (e) => {
+      const field = e.target;
+      if (e.key === "Enter" && inputResolve) {
+        const val = field.value;
+        inputHistory.push(val);
+        historyIdx = inputHistory.length;
+        document.getElementById("input-row").classList.remove("active");
+        appendConsole(val + "\n", "line-in");
+        const res = inputResolve;
+        inputResolve = null;
+        res(val);
+      } else if (e.key === "ArrowUp") {
+        if (historyIdx > 0) { historyIdx--; field.value = inputHistory[historyIdx]; }
+      } else if (e.key === "ArrowDown") {
+        if (historyIdx < inputHistory.length - 1) { historyIdx++; field.value = inputHistory[historyIdx]; }
+        else { historyIdx = inputHistory.length; field.value = ""; }
+      }
+    });
+
+    async function runCode() {
+      if (!pyodide) return;
+      const runBtn = document.getElementById("run-btn");
+      const dot = document.getElementById("py-dot");
+      runBtn.disabled = true;
+      dot.className = "brand-dot busy";
+      clearConsole();
+
+      const startTime = performance.now();
+
+      try {
+        for (const [fname, content] of Object.entries(files)) {
+          pyodide.FS.writeFile(fname, content);
+        }
+
+        pyodide.setStdout({ batched: (msg) => appendConsole(msg + "\n") });
+        pyodide.setStderr({ batched: (msg) => appendConsole(msg + "\n", "line-err") });
+
+        await pyodide.runPythonAsync(`
+import builtins, js, base64, io
+async def _async_input(prompt=""):
+    return await js.requestPyInput(str(prompt))
+builtins.input = _async_input
+
+try:
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    def _custom_show():
+        buf = io.BytesIO()
+        plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+        buf.seek(0)
+        img_b64 = base64.b64encode(buf.read()).decode('utf-8')
+        js.renderPlot(img_b64)
+        plt.clf()
+    plt.show = _custom_show
+except ImportError:
+    pass
+`);
+
+        let codeToRun = files[activeFile].replace(/\binput\s*\(/g, "await input(");
+        await pyodide.runPythonAsync(codeToRun, { filename: activeFile });
+
+        const elapsed = Math.round(performance.now() - startTime);
+        document.getElementById("status-time").textContent = `Izpildīts: ${elapsed} ms`;
+      } catch (err) {
+        appendConsole("\n" + err.message + "\n", "line-err");
+      } finally {
+        runBtn.disabled = false;
+        dot.className = "brand-dot ready";
+        document.getElementById("input-row").classList.remove("active");
+      }
+    }
+
+    window.renderPlot = function(b64) {
+      const out = document.getElementById("console-output");
+      const img = document.createElement("img");
+      img.className = "plot-img";
+      img.src = "data:image/png;base64," + b64;
+      out.appendChild(img);
+      out.scrollTop = out.scrollHeight;
+    };
+
+    // === Pakotnes ===
+    function openPkgModal() {
+      document.getElementById("pkg-modal").classList.add("open");
+      setTimeout(() => document.getElementById("pkg-input").focus(), 50);
+    }
+
+    async function installPackage() {
+      const pkg = document.getElementById("pkg-input").value.trim();
+      if (!pkg || !pyodide) return;
+      const btn = document.getElementById("pkg-install-btn");
+      btn.disabled = true;
+      btn.textContent = "Instalē...";
+      appendConsole(`Instalē pakotni '${pkg}'...\n`, "line-sys");
+      try {
+        await pyodide.loadPackage("micropip");
+        const micropip = pyodide.pyimport("micropip");
+        await micropip.install(pkg);
+        appendConsole(`Pakotne '${pkg}' veiksmīgi uzinstalēta!\n`, "line-sys");
+        showToast(`${pkg} uzinstalēts!`);
+        closeModal("pkg-modal");
+      } catch (e) {
+        appendConsole(`Kļūda instalējot '${pkg}': ${e.message}\n`, "line-err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Instalēt";
+      }
+    }
+
+    // === Piemēri un Failu Rīki ===
+    const EXAMPLES = {
+      hello: `# Sveika, pasaule!\nvards = "Python"\nprint(f"Sveika, {vards} pasaule!")\n`,
+      calc: `# Vienkāršs kalkulators\na = float(input("Ievadi pirmo skaitli: "))\nb = float(input("Ievadi otro skaitli: "))\nprint(f"Summa: {a + b}")\nprint(f"Reizinājums: {a * b}")\n`,
+      guess: `import random\nslepenais = random.randint(1, 10)\nminejums = int(input("Uzmini skaitli no 1 līdz 10: "))\nif minejums == slepenais:\n    print("Apsveicu! Uzminēji!")\nelse:\n    print(f"Neuzminēji, pareizais skaitlis bija {slepenais}.")\n`,
+      plot: `# Vispirms instalē 'matplotlib' un 'numpy' sadaļā Pakotnes!\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nx = np.linspace(0, 2 * np.pi, 100)\ny = np.sin(x)\n\nplt.plot(x, y, label="sin(x)", color="#3b82f6")\nplt.title("Sinusoīdas grafiks")\nplt.grid(True)\nplt.legend()\nplt.show()\n`
+    };
+
+    function loadExample(key) {
+      if (!key || !EXAMPLES[key]) return;
+      editor.setValue(EXAMPLES[key]);
+      document.getElementById("examples-select").value = "";
+    }
+
+    function handleFileUpload(event) {
+      const uploaded = Array.from(event.target.files || []);
+      uploaded.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const fname = file.name.endsWith(".py") ? file.name : `${file.name}.py`;
+          files[fname] = e.target.result;
+          saveLocal();
+          scheduleCloudSync();
+          switchFile(fname);
+          showToast(`Ielādēts: ${fname}`);
+        };
+        reader.readAsText(file);
+      });
+      event.target.value = "";
+    }
+
+    function downloadActiveFile() {
+      const blob = new Blob([files[activeFile]], { type: "text/x-python" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = activeFile;
+      a.click();
+    }
+
+    async function downloadZip() {
+      const zip = new JSZip();
+      Object.entries(files).forEach(([name, content]) => zip.file(name, content));
+      const blob = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "pylv_visi_darbi.zip";
+      a.click();
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      localStorage.setItem("pylv_theme", next);
+    }
+
+    function toggleZen() {
+      document.body.classList.toggle("zen");
+      editor.refresh();
+    }
+
+    // === Komandu palete ===
+    function getCommands() {
+      const base = [
+        { label: "Palaist kodu", key: "Ctrl+Enter", action: () => runCode() },
+        { label: "Jauns darbs / fails", key: "+ Darbs", action: () => createNewFile() },
+        { label: "Mākoņa darbi un sinhronizācija", key: "🔒", action: () => openAdminModal() },
+        { label: "Instalēt pakotnes (micropip)", key: "📦", action: () => openPkgModal() },
+        { label: "Lejupielādēt aktīvo failu (.py)", key: ".PY", action: () => downloadActiveFile() },
+        { label: "Lejupielādēt visus darbus (.zip)", key: "ZIP", action: () => downloadZip() },
+        { label: "Mainīt gaišo / tumšo tēmu", key: "Tēma", action: () => toggleTheme() },
+        { label: "Zen režīms (paslēpt joslas)", key: "Alt+Z", action: () => toggleZen() },
+        { label: "Notīrīt konsoli", key: "Clear", action: () => clearConsole() }
+      ];
+      const fileCmds = Object.keys(files).map(name => ({
+        label: `Atvērt darbu: ${name}`,
+        key: name === activeFile ? "Aktīvs" : "Fails",
+        action: () => switchFile(name)
+      }));
+      return [...base, ...fileCmds];
+    }
+
+    function openCmdPalette() {
+      document.getElementById("cmd-modal").classList.add("open");
+      const input = document.getElementById("cmd-search");
+      input.value = "";
+      filterCommands();
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function filterCommands() {
+      const q = document.getElementById("cmd-search").value.toLowerCase();
+      const list = document.getElementById("cmd-list");
+      list.innerHTML = "";
+      getCommands().filter(c => c.label.toLowerCase().includes(q)).forEach(c => {
+        const div = document.createElement("div");
+        div.className = "cmd-item";
+        div.innerHTML = `<span>${c.label}</span><span class="cmd-key">${c.key}</span>`;
+        div.onclick = () => { closeModal("cmd-modal"); c.action(); };
+        list.appendChild(div);
+      });
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // === Ekrāna dalītāja vilkšana ===
+    const resizer = document.getElementById("resizer");
+    const editorPane = document.getElementById("editor-pane");
+    let isDragging = false;
+
+    resizer.addEventListener("mousedown", () => {
+      isDragging = true;
+      resizer.classList.add("dragging");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      const pct = (e.clientX / window.innerWidth) * 100;
+      if (pct > 20 && pct < 80) {
+        editorPane.style.width = `${pct}%`;
+        editor.refresh();
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (isDragging) {
+        isDragging = false;
+        resizer.classList.remove("dragging");
+      }
+    });
+
+    // === Globālie īsceļi ===
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        openCmdPalette();
+      } else if (e.altKey && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        toggleZen();
+      } else if (e.key === "Escape") {
+        ["admin-modal", "pkg-modal", "cmd-modal"].forEach(closeModal);
+      }
+    });
+
+    // === Starts ===
+    const savedTheme = localStorage.getItem("pylv_theme");
+    if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+
+    renderTabs();
+    updateAdminUI();
+    if (isAdmin) syncFromCloud(false);
+    initPython();
+  </script>
+</body>
+</html>
