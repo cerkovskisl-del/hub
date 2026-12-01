@@ -629,13 +629,17 @@
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-    // === Firebase Konfigurācija ===
+    // === Firebase Konfigurācija (ar tavu reālo API atslēgu) ===
     const RTDB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app";
     const firebaseConfig = {
-      apiKey: "AIzaSyDummyKeyForChatF5A23Project",
+      apiKey: "AIzaSyCNqymxyT3pQuYSMDVReyPggyyKleovjdU",
       authDomain: "chat-f5a23.firebaseapp.com",
       databaseURL: RTDB_URL,
-      projectId: "chat-f5a23"
+      projectId: "chat-f5a23",
+      storageBucket: "chat-f5a23.firebasestorage.app",
+      messagingSenderId: "487664073035",
+      appId: "1:487664073035:web:6704b4ade873a43f2650ce",
+      measurementId: "G-NB9HVFRVRH"
     };
 
     const app = initializeApp(firebaseConfig);
