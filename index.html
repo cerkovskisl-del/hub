@@ -28,6 +28,9 @@
   <!-- Pyodide -->
   <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
 
+  <!-- Font Awesome ikonas -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
   <style>
     :root {
       --bg: #0b0b0c;
@@ -104,6 +107,24 @@
 
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
+    /* Maza, nemanāma poga logotipā */
+    .secret-link {
+      opacity: 0.25;
+      color: var(--muted);
+      padding: 3px 6px;
+      border-radius: 4px;
+      text-decoration: none;
+      transition: opacity 0.2s, color 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .secret-link:hover {
+      opacity: 1;
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
     .tabs-bar {
       display: flex;
       align-items: center;
@@ -160,15 +181,6 @@
       white-space: nowrap;
     }
     .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
-
-    /* Nemanāma, smalka poga saitei */
-    .secret-link {
-      opacity: 0.3;
-      transition: opacity 0.2s, color 0.2s;
-    }
-    .secret-link:hover {
-      opacity: 1;
-    }
 
     .run-btn {
       background: var(--green);
@@ -508,9 +520,9 @@
     <div class="brand">
       <span class="brand-dot" id="py-dot" title="Python dzinēja statuss"></span>
       <span>py.lv</span>
-      <!-- Šeit ir pievienota mazā, nemanāmā poga/saite -->
-      <a href="https://python-ten-steel.vercel.app/" target="_blank" class="icon-btn secret-link" title="Papildu saite">
-        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+      <!-- Maza nemanāma poga, kas ved uz tavu Vercel lapu -->
+      <a href="https://python-ten-steel.vercel.app/" target="_blank" class="secret-link" title="Atvērt papildu vietni">
+        <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
       </a>
     </div>
 
