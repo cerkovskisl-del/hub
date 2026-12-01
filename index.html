@@ -332,8 +332,8 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(3px);
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
       align-items: center;
       justify-content: center;
       z-index: 100;
@@ -348,7 +348,7 @@
       width: 100%;
       max-width: 420px;
       padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
     }
     .modal h3 { font-size: 15px; margin-bottom: 8px; }
     .modal p { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
@@ -393,6 +393,17 @@
       border-radius: 6px;
       font-size: 12px;
       cursor: pointer;
+    }
+
+    .auth-error {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--red);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: none;
     }
 
     /* Cloud Works List inside Modal */
@@ -498,6 +509,7 @@
       <select id="examples-select" class="icon-btn" onchange="loadExample(this.value)" title="Piemēri">
         <option value="">Piemēri...</option>
         <option value="hello">Sveika, pasaule</option>
+        <option value="variables">Mainīgie un izvade</option>
         <option value="calc">Kalkulators (input)</option>
         <option value="guess">Skaitļu minēšana</option>
         <option value="plot">Grafiks (matplotlib)</option>
@@ -505,7 +517,7 @@
 
       <button class="icon-btn" onclick="openPkgModal()" title="Instalēt Python pakotnes">Pakotnes</button>
       <button class="icon-btn" onclick="openCmdPalette()" title="Komandu palete (Ctrl+K)">⌘K</button>
-      <button class="icon-btn" id="admin-btn" onclick="openAdminModal()">🔒 Mākonis</button>
+      <button class="icon-btn" id="account-btn" onclick="openAccountModal()">🔒 Konts / Mākonis</button>
       <button class="run-btn" id="run-btn" onclick="runCode()" disabled title="Palaist (Ctrl+Enter)">▶ Palaist</button>
     </div>
   </header>
@@ -549,7 +561,7 @@
   <footer class="statusbar">
     <div class="status-group">
       <span id="status-py">Python 3.11: ielādē...</span>
-      <span id="status-sync" style="cursor:pointer;" onclick="openAdminModal()">Krātuve: Lokāli</span>
+      <span id="status-sync" style="cursor:pointer;" onclick="openAccountModal()">Krātuve: Nav pieslēgts</span>
     </div>
     <div class="status-group">
       <span id="status-time"></span>
@@ -557,25 +569,33 @@
     </div>
   </footer>
 
-  <!-- Admin / JSONBin Cloud Works Modal -->
-  <div class="modal-backdrop" id="admin-modal" onclick="if(event.target===this) closeModal('admin-modal')">
+  <!-- Firebase Auth & Personal Cloud Modal (Parādās pirms darba, ja nav ielogojies) -->
+  <div class="modal-backdrop open" id="account-modal">
     <div class="modal">
-      <h3 id="admin-modal-title">🔒 Mākoņa darbi un sinhronizācija</h3>
-      <div id="admin-login-form">
-        <p>Ievadi paroli, lai piekļūtu saviem mākonī saglabātajiem darbiem no datora vai telefona.</p>
-        <input type="password" id="admin-pass-input" placeholder="Parole..." onkeydown="if(event.key==='Enter') checkAdminPassword()" />
+      <h3 id="account-modal-title">👤 Tavs py.lv Mākoņa konts</h3>
+      
+      <!-- Pieteikšanās / Reģistrācijas forma -->
+      <div id="auth-form-container">
+        <p>Pieslēdzies vai reģistrējies ar e-pastu un paroli, lai katram lietotājam būtu savs privātais mākonis ar visiem darbiem.</p>
+        <div class="auth-error" id="auth-error"></div>
+        <input type="email" id="auth-email" placeholder="E-pasts (piem., janis@skola.lv)" />
+        <input type="password" id="auth-pass" placeholder="Parole (vismaz 6 simboli)" onkeydown="if(event.key==='Enter') handleFirebaseLogin()" />
         <div class="modal-actions">
-          <button class="icon-btn" onclick="closeModal('admin-modal')">Atcelt</button>
-          <button class="btn-primary" onclick="checkAdminPassword()">Ieiet</button>
+          <button class="icon-btn" onclick="continueOffline()" title="Turpināt bez mākoņa">Tikai lokāli</button>
+          <button class="icon-btn" style="border-color:var(--border); color:var(--text);" onclick="handleFirebaseRegister()">Reģistrēties</button>
+          <button class="btn-primary" onclick="handleFirebaseLogin()">Pieslēgties</button>
         </div>
       </div>
-      <div id="admin-logged-in" style="display:none;">
-        <p style="color:var(--green); margin-bottom:10px;">✓ Pieslēgts mākonim. Visi darbi tiek automātiski saglabāti.</p>
+
+      <!-- Ielogotā lietotāja mākoņa darbu pārvaldnieks -->
+      <div id="auth-logged-in" style="display:none;">
+        <p style="color:var(--green); margin-bottom:10px;" id="logged-user-info">✓ Pieslēgts mākonim</p>
         <div class="works-list" id="modal-works-list"></div>
         <div class="modal-actions">
           <button class="icon-btn" onclick="createNewFile(); renderModalWorksList();">+ Jauns darbs</button>
-          <button class="icon-btn" onclick="syncFromCloud(true)">Atjaunot no mākoņa</button>
-          <button class="btn-danger" onclick="adminLogout()">Iziet</button>
+          <button class="icon-btn" onclick="syncFromFirebase(true)">Atjaunot no mākoņa</button>
+          <button class="icon-btn" onclick="closeModal('account-modal')">Aizvērt</button>
+          <button class="btn-danger" onclick="handleFirebaseLogout()">Izrakstīties</button>
         </div>
       </div>
     </div>
@@ -604,20 +624,46 @@
 
   <div class="toast" id="toast"></div>
 
-  <script>
-    // === JSONBin Konfigurācija ===
-    const BIN_ID = "6b0aa40775de94618d31243c";
-    const API_KEY = "$2a$10$YIy/V8S5QLMOmFoyVbloPu6NuaXU7csKVXkjzpSzkZB3Dy/1nZxBm";
-    const PAREIZA_PAROLE = "Kapec12345";
-    const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-    let isAdmin = sessionStorage.getItem("pylv_admin") === "true";
-    let cloudRecordCache = null;
+    // === Firebase Konfigurācija ===
+    const RTDB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDummyKeyForChatF5A23Project",
+      authDomain: "chat-f5a23.firebaseapp.com",
+      databaseURL: RTDB_URL,
+      projectId: "chat-f5a23"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const rtdb = getDatabase(app, RTDB_URL);
+
+    let currentUser = null;
     let syncTimer = null;
 
     // === Failu / Darbu stāvoklis ===
     const DEFAULT_FILES = {
-      "darbs_1.py": `# Sveicināts py.lv Python 3.11 vidē!\n# Vari izveidot 10+ dažādus darbus (spied "+ Darbs") un saglabāt tos mākonī.\n\ndef sveiciens(vards):\n    return f"Sveiks, {vards}! Laipni lūgts kodēt."\n\nprint(sveiciens("Skolēn"))\n\nfor i in range(1, 4):\n    print(f"Solis {i}: {i ** 2}")\n`
+      "darbs_1.py": `# Komentāri un paskaidrojumi
+# Mainīgie - skaitļi un teksti
+skaitlis = 30
+teksts = "novembris"
+
+print(skaitlis)
+
+# Salikta izvade ar f-virkni (f-string)
+print(f"šodien ir {skaitlis}. {teksts}")
+
+# Vairāku argumentu izvade ar mazām atstarpēm
+print(1, 2, 3, 4, 5)
+
+# Speciālie simboli: \\n (jauna rinda) un \\t (tabulācija)
+print("1\\n2\\n3\\n4\\t5")
+print("1\\t2\\t3\\t4\\t5")
+`
     };
 
     let files = JSON.parse(localStorage.getItem("pylv_files") || "null") || { ...DEFAULT_FILES };
@@ -691,15 +737,15 @@
       document.getElementById("active-filename").textContent = `${activeFile} (${Object.keys(files).length} darbi)`;
     }
 
-    function switchFile(name) {
+    window.switchFile = function(name) {
       if (!files[name]) return;
       activeFile = name;
       localStorage.setItem("pylv_active", activeFile);
       editor.setValue(files[activeFile]);
       renderTabs();
-    }
+    };
 
-    function createNewFile() {
+    window.createNewFile = function() {
       let idx = Object.keys(files).length + 1;
       let name = `darbs_${idx}.py`;
       while (files[name]) { idx++; name = `darbs_${idx}.py`; }
@@ -714,9 +760,9 @@
       saveLocal();
       scheduleCloudSync();
       switchFile(cleanName);
-    }
+    };
 
-    function renameFile(oldName) {
+    window.renameFile = function(oldName) {
       const next = prompt("Jaunais darba nosaukums:", oldName);
       if (!next || next === oldName) return;
       const cleanName = next.endsWith(".py") ? next : `${next}.py`;
@@ -730,9 +776,9 @@
       saveLocal();
       scheduleCloudSync();
       renderTabs();
-    }
+    };
 
-    function deleteFile(name) {
+    window.deleteFile = function(name) {
       if (Object.keys(files).length <= 1) return;
       if (!confirm(`Dzēst darbu "${name}"?`)) return;
       delete files[name];
@@ -740,31 +786,43 @@
       saveLocal();
       scheduleCloudSync();
       switchFile(activeFile);
-    }
+    };
 
     function saveLocal() {
       localStorage.setItem("pylv_files", JSON.stringify(files));
     }
 
-    // === JSONBin Mākoņa Sinhronizācija ===
-    function updateAdminUI() {
-      const btn = document.getElementById("admin-btn");
+    // === Firebase Authentication un Individuālais Mākonis ===
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      updateAccountUI();
+      if (user) {
+        closeModal("account-modal");
+        await syncFromFirebase(false);
+      } else {
+        document.getElementById("account-modal").classList.add("open");
+      }
+    });
+
+    function updateAccountUI() {
+      const btn = document.getElementById("account-btn");
       const status = document.getElementById("status-sync");
-      if (isAdmin) {
-        btn.innerHTML = `🟢 Mākonis (${Object.keys(files).length})`;
-        status.textContent = "Krātuve: Mākonis (Pieslēgts)";
-        document.getElementById("admin-login-form").style.display = "none";
-        document.getElementById("admin-logged-in").style.display = "block";
+      if (currentUser) {
+        btn.innerHTML = `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})`;
+        status.textContent = `Mākonis: ${currentUser.email}`;
+        document.getElementById("auth-form-container").style.display = "none";
+        document.getElementById("auth-logged-in").style.display = "block";
+        document.getElementById("logged-user-info").textContent = `✓ Pieslēgts kā ${currentUser.email}`;
         renderModalWorksList();
       } else {
-        btn.innerHTML = "🔒 Mākonis";
+        btn.innerHTML = "🔒 Konts / Mākonis";
         status.textContent = "Krātuve: Lokāli";
-        document.getElementById("admin-login-form").style.display = "block";
-        document.getElementById("admin-logged-in").style.display = "none";
+        document.getElementById("auth-form-container").style.display = "block";
+        document.getElementById("auth-logged-in").style.display = "none";
       }
     }
 
-    function renderModalWorksList() {
+    window.renderModalWorksList = function() {
       const list = document.getElementById("modal-works-list");
       if (!list) return;
       list.innerHTML = "";
@@ -772,7 +830,7 @@
         const row = document.createElement("div");
         row.className = `work-item ${name === activeFile ? "active-work" : ""}`;
         row.innerHTML = `
-          <span style="cursor:pointer; flex:1;" onclick="switchFile('${name}'); closeModal('admin-modal');">${name}</span>
+          <span style="cursor:pointer; flex:1;" onclick="switchFile('${name}'); closeModal('account-modal');">${name}</span>
           <div style="display:flex; gap:6px;">
             <button class="icon-btn" style="padding:2px 6px;" onclick="renameFile('${name}'); renderModalWorksList();">Pārsaukt</button>
             ${Object.keys(files).length > 1 ? `<button class="icon-btn" style="padding:2px 6px; color:var(--red);" onclick="deleteFile('${name}'); renderModalWorksList();">Dzēst</button>` : ""}
@@ -780,102 +838,102 @@
         `;
         list.appendChild(row);
       });
-    }
+    };
 
-    function openAdminModal() {
-      updateAdminUI();
-      document.getElementById("admin-modal").classList.add("open");
-      if (!isAdmin) {
-        setTimeout(() => document.getElementById("admin-pass-input").focus(), 50);
-      }
-    }
+    window.openAccountModal = function() {
+      updateAccountUI();
+      document.getElementById("auth-error").style.display = "none";
+      document.getElementById("account-modal").classList.add("open");
+    };
 
-    function checkAdminPassword() {
-      const val = document.getElementById("admin-pass-input").value;
-      if (val === PAREIZA_PAROLE) {
-        isAdmin = true;
-        sessionStorage.setItem("pylv_admin", "true");
-        document.getElementById("admin-pass-input").value = "";
-        updateAdminUI();
-        showToast("Piekļuve atļauta! Ielādē darbus no mākoņa...");
-        syncFromCloud(false);
-      } else {
-        showToast("Nepareiza parole!");
-      }
-    }
+    window.continueOffline = function() {
+      closeModal("account-modal");
+      showToast("Turpini darbu lokālajā režīmā");
+    };
 
-    function adminLogout() {
-      isAdmin = false;
-      sessionStorage.removeItem("pylv_admin");
-      updateAdminUI();
-      closeModal("admin-modal");
-      showToast("Izgāji no mākoņa režīma");
-    }
-
-    async function syncFromCloud(forceOverwrite = false) {
-      if (!isAdmin) return;
-      document.getElementById("status-sync").textContent = "Krātuve: Ielādē...";
+    window.handleFirebaseLogin = async function() {
+      const email = document.getElementById("auth-email").value.trim();
+      const pass = document.getElementById("auth-pass").value;
+      const errBox = document.getElementById("auth-error");
+      errBox.style.display = "none";
+      if (!email || !pass) return;
       try {
-        const res = await fetch(`${API_URL}/latest`, {
-          headers: { "X-Master-Key": API_KEY }
-        });
-        const data = await res.json();
-        cloudRecordCache = data.record || {};
+        await signInWithEmailAndPassword(auth, email, pass);
+        showToast("Veiksmīgi pieslēdzies savam mākonim!");
+      } catch (e) {
+        errBox.textContent = "Kļūda pieslēdzoties: " + e.message;
+        errBox.style.display = "block";
+      }
+    };
 
-        if (cloudRecordCache.py_files && Object.keys(cloudRecordCache.py_files).length > 0) {
+    window.handleFirebaseRegister = async function() {
+      const email = document.getElementById("auth-email").value.trim();
+      const pass = document.getElementById("auth-pass").value;
+      const errBox = document.getElementById("auth-error");
+      errBox.style.display = "none";
+      if (!email || pass.length < 6) {
+        errBox.textContent = "Ievadi derīgu e-pastu un paroli (vismaz 6 simboli).";
+        errBox.style.display = "block";
+        return;
+      }
+      try {
+        await createUserWithEmailAndPassword(auth, email, pass);
+        showToast("Konts izveidots! Tavs privātais mākonis ir gatavs.");
+      } catch (e) {
+        errBox.textContent = "Kļūda reģistrējoties: " + e.message;
+        errBox.style.display = "block";
+      }
+    };
+
+    window.handleFirebaseLogout = async function() {
+      await signOut(auth);
+      showToast("Izrakstījies no konta");
+    };
+
+    window.syncFromFirebase = async function(forceOverwrite = false) {
+      if (!currentUser) return;
+      document.getElementById("status-sync").textContent = "Mākonis: Ielādē...";
+      try {
+        const snap = await get(ref(rtdb, `users/${currentUser.uid}/py_files`));
+        if (snap.exists()) {
+          const cloudFiles = snap.val();
           const isDefaultOnly = Object.keys(files).length === 1 && files["darbs_1.py"] === DEFAULT_FILES["darbs_1.py"];
           if (forceOverwrite || isDefaultOnly) {
-            files = cloudRecordCache.py_files;
+            files = cloudFiles;
             saveLocal();
             switchFile(Object.keys(files)[0]);
-            updateAdminUI();
-            showToast(`Ielādēti ${Object.keys(files).length} darbi no mākoņa!`);
+            updateAccountUI();
+            showToast(`Ielādēti ${Object.keys(files).length} darbi no tava mākoņa!`);
           } else {
-            // Apvieno mākoņa un lokālos darbus, lai neviens darbs nepazustu
-            files = { ...cloudRecordCache.py_files, ...files };
+            files = { ...cloudFiles, ...files };
             saveLocal();
             renderTabs();
-            await pushToCloud();
+            await pushToFirebase();
           }
         } else {
-          await pushToCloud();
+          await pushToFirebase();
         }
-        document.getElementById("status-sync").textContent = "Krātuve: Saglabāts mākonī";
+        document.getElementById("status-sync").textContent = `Mākonis: ${currentUser.email}`;
       } catch (e) {
-        document.getElementById("status-sync").textContent = "Krātuve: Savienojuma kļūda";
+        document.getElementById("status-sync").textContent = "Mākonis: Kļūda ielādējot";
       }
-    }
+    };
 
     function scheduleCloudSync() {
-      if (!isAdmin) return;
-      document.getElementById("status-sync").textContent = "Krātuve: Saglabā...";
+      if (!currentUser) return;
+      document.getElementById("status-sync").textContent = "Mākonis: Saglabā...";
       clearTimeout(syncTimer);
-      syncTimer = setTimeout(pushToCloud, 1000);
+      syncTimer = setTimeout(pushToFirebase, 900);
     }
 
-    async function pushToCloud() {
-      if (!isAdmin) return;
+    async function pushToFirebase() {
+      if (!currentUser) return;
       try {
-        if (!cloudRecordCache) {
-          const res = await fetch(`${API_URL}/latest`, {
-            headers: { "X-Master-Key": API_KEY }
-          });
-          const data = await res.json();
-          cloudRecordCache = data.record || {};
-        }
-        cloudRecordCache.py_files = files;
-        await fetch(API_URL, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Master-Key": API_KEY
-          },
-          body: JSON.stringify(cloudRecordCache)
-        });
-        document.getElementById("status-sync").textContent = "Krātuve: Saglabāts mākonī";
-        document.getElementById("admin-btn").innerHTML = `🟢 Mākonis (${Object.keys(files).length})`;
+        await set(ref(rtdb, `users/${currentUser.uid}/py_files`), files);
+        document.getElementById("status-sync").textContent = `Mākonis: Saglabāts (${Object.keys(files).length})`;
+        document.getElementById("account-btn").innerHTML = `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})`;
       } catch (e) {
-        document.getElementById("status-sync").textContent = "Krātuve: Kļūda saglabājot";
+        document.getElementById("status-sync").textContent = "Mākonis: Kļūda saglabājot";
       }
     }
 
@@ -923,15 +981,15 @@
       editor.setCursor({ line: lineIdx, ch: 0 });
     };
 
-    function clearConsole() {
+    window.clearConsole = function() {
       document.getElementById("console-output").innerHTML = "";
-    }
+    };
 
-    function copyConsole() {
+    window.copyConsole = function() {
       const text = document.getElementById("console-output").innerText;
       navigator.clipboard.writeText(text);
       showToast("Konsoles saturs nokopēts!");
-    }
+    };
 
     window.requestPyInput = function(promptText) {
       return new Promise((resolve) => {
@@ -964,7 +1022,7 @@
       }
     });
 
-    async function runCode() {
+    window.runCode = async function() {
       if (!pyodide) return;
       const runBtn = document.getElementById("run-btn");
       const dot = document.getElementById("py-dot");
@@ -1016,7 +1074,7 @@ except ImportError:
         dot.className = "brand-dot ready";
         document.getElementById("input-row").classList.remove("active");
       }
-    }
+    };
 
     window.renderPlot = function(b64) {
       const out = document.getElementById("console-output");
@@ -1028,12 +1086,12 @@ except ImportError:
     };
 
     // === Pakotnes ===
-    function openPkgModal() {
+    window.openPkgModal = function() {
       document.getElementById("pkg-modal").classList.add("open");
       setTimeout(() => document.getElementById("pkg-input").focus(), 50);
-    }
+    };
 
-    async function installPackage() {
+    window.installPackage = async function() {
       const pkg = document.getElementById("pkg-input").value.trim();
       if (!pkg || !pyodide) return;
       const btn = document.getElementById("pkg-install-btn");
@@ -1053,23 +1111,24 @@ except ImportError:
         btn.disabled = false;
         btn.textContent = "Instalēt";
       }
-    }
+    };
 
     // === Piemēri un Failu Rīki ===
     const EXAMPLES = {
       hello: `# Sveika, pasaule!\nvards = "Python"\nprint(f"Sveika, {vards} pasaule!")\n`,
+      variables: `# Komentāri un mainīgie\nskaitlis = 30\nteksts = "novembris"\nprint(skaitlis)\nprint(f"šodien ir {skaitlis}. {teksts}")\nprint(1, 2, 3, 4, 5)\nprint("1\\n2\\n3\\n4\\t5")\nprint("1\\t2\\t3\\t4\\t5")\n`,
       calc: `# Vienkāršs kalkulators\na = float(input("Ievadi pirmo skaitli: "))\nb = float(input("Ievadi otro skaitli: "))\nprint(f"Summa: {a + b}")\nprint(f"Reizinājums: {a * b}")\n`,
       guess: `import random\nslepenais = random.randint(1, 10)\nminejums = int(input("Uzmini skaitli no 1 līdz 10: "))\nif minejums == slepenais:\n    print("Apsveicu! Uzminēji!")\nelse:\n    print(f"Neuzminēji, pareizais skaitlis bija {slepenais}.")\n`,
       plot: `# Vispirms instalē 'matplotlib' un 'numpy' sadaļā Pakotnes!\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nx = np.linspace(0, 2 * np.pi, 100)\ny = np.sin(x)\n\nplt.plot(x, y, label="sin(x)", color="#3b82f6")\nplt.title("Sinusoīdas grafiks")\nplt.grid(True)\nplt.legend()\nplt.show()\n`
     };
 
-    function loadExample(key) {
+    window.loadExample = function(key) {
       if (!key || !EXAMPLES[key]) return;
       editor.setValue(EXAMPLES[key]);
       document.getElementById("examples-select").value = "";
-    }
+    };
 
-    function handleFileUpload(event) {
+    window.handleFileUpload = function(event) {
       const uploaded = Array.from(event.target.files || []);
       uploaded.forEach(file => {
         const reader = new FileReader();
@@ -1084,17 +1143,17 @@ except ImportError:
         reader.readAsText(file);
       });
       event.target.value = "";
-    }
+    };
 
-    function downloadActiveFile() {
+    window.downloadActiveFile = function() {
       const blob = new Blob([files[activeFile]], { type: "text/x-python" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = activeFile;
       a.click();
-    }
+    };
 
-    async function downloadZip() {
+    window.downloadZip = async function() {
       const zip = new JSZip();
       Object.entries(files).forEach(([name, content]) => zip.file(name, content));
       const blob = await zip.generateAsync({ type: "blob" });
@@ -1102,26 +1161,26 @@ except ImportError:
       a.href = URL.createObjectURL(blob);
       a.download = "pylv_visi_darbi.zip";
       a.click();
-    }
+    };
 
-    function toggleTheme() {
+    window.toggleTheme = function() {
       const html = document.documentElement;
       const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
       html.setAttribute("data-theme", next);
       localStorage.setItem("pylv_theme", next);
-    }
+    };
 
-    function toggleZen() {
+    window.toggleZen = function() {
       document.body.classList.toggle("zen");
       editor.refresh();
-    }
+    };
 
     // === Komandu palete ===
     function getCommands() {
       const base = [
         { label: "Palaist kodu", key: "Ctrl+Enter", action: () => runCode() },
         { label: "Jauns darbs / fails", key: "+ Darbs", action: () => createNewFile() },
-        { label: "Mākoņa darbi un sinhronizācija", key: "🔒", action: () => openAdminModal() },
+        { label: "Mans mākoņa konts un darbi", key: "👤", action: () => openAccountModal() },
         { label: "Instalēt pakotnes (micropip)", key: "📦", action: () => openPkgModal() },
         { label: "Lejupielādēt aktīvo failu (.py)", key: ".PY", action: () => downloadActiveFile() },
         { label: "Lejupielādēt visus darbus (.zip)", key: "ZIP", action: () => downloadZip() },
@@ -1137,15 +1196,15 @@ except ImportError:
       return [...base, ...fileCmds];
     }
 
-    function openCmdPalette() {
+    window.openCmdPalette = function() {
       document.getElementById("cmd-modal").classList.add("open");
       const input = document.getElementById("cmd-search");
       input.value = "";
       filterCommands();
       setTimeout(() => input.focus(), 50);
-    }
+    };
 
-    function filterCommands() {
+    window.filterCommands = function() {
       const q = document.getElementById("cmd-search").value.toLowerCase();
       const list = document.getElementById("cmd-list");
       list.innerHTML = "";
@@ -1156,11 +1215,11 @@ except ImportError:
         div.onclick = () => { closeModal("cmd-modal"); c.action(); };
         list.appendChild(div);
       });
-    }
+    };
 
-    function closeModal(id) {
+    window.closeModal = function(id) {
       document.getElementById(id).classList.remove("open");
-    }
+    };
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -1204,7 +1263,7 @@ except ImportError:
         e.preventDefault();
         toggleZen();
       } else if (e.key === "Escape") {
-        ["admin-modal", "pkg-modal", "cmd-modal"].forEach(closeModal);
+        ["pkg-modal", "cmd-modal"].forEach(closeModal);
       }
     });
 
@@ -1213,8 +1272,6 @@ except ImportError:
     if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
 
     renderTabs();
-    updateAdminUI();
-    if (isAdmin) syncFromCloud(false);
     initPython();
   </script>
 </body>
