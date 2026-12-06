@@ -528,22 +528,23 @@
 
     <div class="tabs-bar" id="tabs-bar"></div>
 
-    <button class="icon-btn" onclick="createNewFile()" title="Jauns darbs / fails">+ Darbs</button>
+    <button class="icon-btn" id="btn-new-work" onclick="createNewFile()" title="Jauns darbs / fails">+ Darbs</button>
 
     <div style="display:flex; align-items:center; gap:6px;">
       <select id="examples-select" class="icon-btn" onchange="loadExample(this.value)" title="Piemēri">
-        <option value="">Piemēri...</option>
-        <option value="hello">Sveika, pasaule</option>
-        <option value="variables">Mainīgie un izvade</option>
-        <option value="calc">Kalkulators (input)</option>
-        <option value="guess">Skaitļu minēšana</option>
-        <option value="plot">Grafiks (matplotlib)</option>
+        <option value="" id="opt-examples">Piemēri...</option>
+        <option value="hello" id="opt-hello">Sveika, pasaule</option>
+        <option value="variables" id="opt-vars">Mainīgie un izvade</option>
+        <option value="calc" id="opt-calc">Kalkulators (input)</option>
+        <option value="guess" id="opt-guess">Skaitļu minēšana</option>
+        <option value="plot" id="opt-plot">Grafiks (matplotlib)</option>
       </select>
 
-      <button class="icon-btn" onclick="openPkgModal()" title="Instalēt Python pakotnes">Pakotnes</button>
+      <button class="icon-btn" id="btn-pkgs" onclick="openPkgModal()" title="Instalēt Python pakotnes">Pakotnes</button>
       <button class="icon-btn" onclick="openCmdPalette()" title="Komandu palete (Ctrl+K)">⌘K</button>
+      <button class="icon-btn" id="lang-btn" onclick="toggleLanguage()" title="Mainīt valodu / Change Language">EN</button>
       <button class="icon-btn" id="account-btn" onclick="openAccountModal()">🔒 Konts / Mākonis</button>
-      <button class="run-btn" id="run-btn" onclick="runCode()" disabled title="Palaist (Ctrl+Enter)">▶ Palaist</button>
+      <button class="run-btn" id="run-btn" onclick="runCode()" disabled title="Palaist (Ctrl+Enter)"><i class="fa-solid fa-play"></i> <span id="run-btn-text">Palaist</span></button>
     </div>
   </header>
 
@@ -553,10 +554,10 @@
       <div class="pane-header">
         <span id="active-filename">darbs_1.py</span>
         <div style="display:flex; gap:10px;">
-          <span style="cursor:pointer;" onclick="document.getElementById('upload-input').click()" title="Augšupielādēt .py">Augšupielādēt</span>
+          <span id="upload-label" style="cursor:pointer;" onclick="document.getElementById('upload-input').click()" title="Augšupielādēt .py">Augšupielādēt</span>
           <span style="cursor:pointer;" onclick="downloadActiveFile()" title="Lejupielādēt aktīvo failu">.PY</span>
           <span style="cursor:pointer;" onclick="downloadZip()" title="Lejupielādēt visus darbus .zip">ZIP</span>
-          <span style="cursor:pointer;" onclick="toggleTheme()" title="Mainīt tēmu">Tēma</span>
+          <span id="theme-label" style="cursor:pointer;" onclick="toggleTheme()" title="Mainīt tēmu">Tēma</span>
         </div>
       </div>
       <textarea id="code-editor"></textarea>
@@ -566,14 +567,14 @@
 
     <section class="console-pane">
       <div class="pane-header">
-        <span>Konsole</span>
+        <span id="console-title">Konsole</span>
         <div style="display:flex; gap:10px;">
-          <span style="cursor:pointer;" onclick="copyConsole()" title="Kopēt izvadi">Kopēt</span>
-          <span style="cursor:pointer;" onclick="clearConsole()">Notīrīt</span>
+          <span id="copy-label" style="cursor:pointer;" onclick="copyConsole()" title="Kopēt izvadi">Kopēt</span>
+          <span id="clear-label" style="cursor:pointer;" onclick="clearConsole()">Notīrīt</span>
         </div>
       </div>
       <div class="console-output" id="console-output">
-        <div class="line-sys">Ielādē Python 3.11 vidi...</div>
+        <div class="line-sys" id="console-init-msg">Ielādē Python 3.11 vidi...</div>
       </div>
       <div class="input-row" id="input-row">
         <span class="input-prompt" id="input-prompt">></span>
@@ -594,21 +595,21 @@
     </div>
   </footer>
 
-  <!-- Firebase Auth & Personal Cloud Modal (Parādās pirms darba, ja nav ielogojies) -->
+  <!-- Firebase Auth & Personal Cloud Modal -->
   <div class="modal-backdrop open" id="account-modal">
     <div class="modal">
       <h3 id="account-modal-title">👤 Tavs py.lv Mākoņa konts</h3>
       
       <!-- Pieteikšanās / Reģistrācijas forma -->
       <div id="auth-form-container">
-        <p>Pieslēdzies vai reģistrējies ar e-pastu un paroli, lai katram lietotājam būtu savs privātais mākonis ar visiem darbiem.</p>
+        <p id="auth-desc">Pieslēdzies vai reģistrējies ar e-pastu un paroli, lai katram lietotājam būtu savs privātais mākonis ar visiem darbiem.</p>
         <div class="auth-error" id="auth-error"></div>
         <input type="email" id="auth-email" placeholder="E-pasts (piem., janis@skola.lv)" />
         <input type="password" id="auth-pass" placeholder="Parole (vismaz 6 simboli)" onkeydown="if(event.key==='Enter') handleFirebaseLogin()" />
         <div class="modal-actions">
-          <button class="icon-btn" onclick="continueOffline()" title="Turpināt bez mākoņa">Tikai lokāli</button>
-          <button class="icon-btn" style="border-color:var(--border); color:var(--text);" onclick="handleFirebaseRegister()">Reģistrēties</button>
-          <button class="btn-primary" onclick="handleFirebaseLogin()">Pieslēgties</button>
+          <button class="icon-btn" id="btn-offline" onclick="continueOffline()" title="Turpināt bez mākoņa">Tikai lokāli</button>
+          <button class="icon-btn" id="btn-register" style="border-color:var(--border); color:var(--text);" onclick="handleFirebaseRegister()">Reģistrēties</button>
+          <button class="btn-primary" id="btn-login" onclick="handleFirebaseLogin()">Pieslēgties</button>
         </div>
       </div>
 
@@ -617,10 +618,10 @@
         <p style="color:var(--green); margin-bottom:10px;" id="logged-user-info">✓ Pieslēgts mākonim</p>
         <div class="works-list" id="modal-works-list"></div>
         <div class="modal-actions">
-          <button class="icon-btn" onclick="createNewFile(); renderModalWorksList();">+ Jauns darbs</button>
-          <button class="icon-btn" onclick="syncFromFirebase(true)">Atjaunot no mākoņa</button>
-          <button class="icon-btn" onclick="closeModal('account-modal')">Aizvērt</button>
-          <button class="btn-danger" onclick="handleFirebaseLogout()">Izrakstīties</button>
+          <button class="icon-btn" id="modal-btn-new" onclick="createNewFile(); renderModalWorksList();">+ Jauns darbs</button>
+          <button class="icon-btn" id="modal-btn-restore" onclick="syncFromFirebase(true)">Atjaunot no mākoņa</button>
+          <button class="icon-btn" id="modal-btn-close" onclick="closeModal('account-modal')">Aizvērt</button>
+          <button class="btn-danger" id="modal-btn-logout" onclick="handleFirebaseLogout()">Izrakstīties</button>
         </div>
       </div>
     </div>
@@ -629,11 +630,11 @@
   <!-- Packages Modal -->
   <div class="modal-backdrop" id="pkg-modal" onclick="if(event.target===this) closeModal('pkg-modal')">
     <div class="modal">
-      <h3>📦 Python pakotnes (micropip)</h3>
-      <p>Ievadi pakotnes nosaukumu (piem., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):</p>
+      <h3 id="pkg-modal-title">📦 Python pakotnes (micropip)</h3>
+      <p id="pkg-modal-desc">Ievadi pakotnes nosaukumu (piem., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):</p>
       <input type="text" id="pkg-input" placeholder="numpy" onkeydown="if(event.key==='Enter') installPackage()" />
       <div class="modal-actions">
-        <button class="icon-btn" onclick="closeModal('pkg-modal')">Aizvērt</button>
+        <button class="icon-btn" id="pkg-close-btn" onclick="closeModal('pkg-modal')">Aizvērt</button>
         <button class="btn-primary" id="pkg-install-btn" onclick="installPackage()">Instalēt</button>
       </div>
     </div>
@@ -654,7 +655,150 @@
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-    // === Firebase Konfigurācija (ar tavu reālo API atslēgu) ===
+    // === Valodu tulkojumi (i18n) ===
+    const translations = {
+      lv: {
+        brandDot: "Python dzinēja statuss",
+        newWork: "+ Darbs",
+        examples: "Piemēri...",
+        exHello: "Sveika, pasaule",
+        exVars: "Mainīgie un izvade",
+        exCalc: "Kalkulators (input)",
+        exGuess: "Skaitļu minēšana",
+        exPlot: "Grafiks (matplotlib)",
+        packages: "Pakotnes",
+        account: "🔒 Konts / Mākonis",
+        run: "Palaist",
+        upload: "Augšupielādēt",
+        theme: "Tēma",
+        console: "Konsole",
+        copy: "Kopēt",
+        clear: "Notīrīt",
+        loadingPy: "Ielādē Python 3.11 vidi...",
+        readyPy: "Python 3.11: gatavs",
+        loadingPyStatus: "Python 3.11: ielādē...",
+        storageLocal: "Krātuve: Lokāli",
+        storageCloud: "Mākonis: ",
+        accountTitle: "👤 Tavs py.lv Mākoņa konts",
+        accountDesc: "Pieslēdzies vai reģistrējies ar e-pastu un paroli, lai katram lietotājam būtu savs privātais mākonis ar visiem darbiem.",
+        emailPlaceholder: "E-pasts (piem., janis@skola.lv)",
+        passPlaceholder: "Parole (vismaz 6 simboli)",
+        onlyLocal: "Tikai lokāli",
+        register: "Reģistrēties",
+        login: "Pieslēgties",
+        loggedIn: "✓ Pieslēgts mākonim",
+        newJobBtn: "+ Jauns darbs",
+        restoreCloud: "Atjaunot no mākoņa",
+        close: "Aizvērt",
+        logout: "Izrakstīties",
+        pkgTitle: "📦 Python pakotnes (micropip)",
+        pkgDesc: "Ievadi pakotnes nosaukumu (piem., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):",
+        install: "Instalēt",
+        cmdSearch: "Meklēt darbību vai darbu...",
+        zen: "Zen režīms (paslēpt joslas)"
+      },
+      en: {
+        brandDot: "Python engine status",
+        newWork: "+ Work",
+        examples: "Examples...",
+        exHello: "Hello World",
+        exVars: "Variables & Output",
+        exCalc: "Calculator (input)",
+        exGuess: "Number Guessing",
+        exPlot: "Plot (matplotlib)",
+        packages: "Packages",
+        account: "🔒 Account / Cloud",
+        run: "Run",
+        upload: "Upload",
+        theme: "Theme",
+        console: "Console",
+        copy: "Copy",
+        clear: "Clear",
+        loadingPy: "Loading Python 3.11 environment...",
+        readyPy: "Python 3.11: ready",
+        loadingPyStatus: "Python 3.11: loading...",
+        storageLocal: "Storage: Local",
+        storageCloud: "Cloud: ",
+        accountTitle: "👤 Your py.lv Cloud Account",
+        accountDesc: "Sign in or register with email and password to have your own private cloud with all your work.",
+        emailPlaceholder: "Email (e.g., john@school.com)",
+        passPlaceholder: "Password (at least 6 characters)",
+        onlyLocal: "Local only",
+        register: "Register",
+        login: "Sign In",
+        loggedIn: "✓ Connected to cloud",
+        newJobBtn: "+ New Work",
+        restoreCloud: "Restore from cloud",
+        close: "Close",
+        logout: "Sign Out",
+        pkgTitle: "📦 Python Packages (micropip)",
+        pkgDesc: "Enter package name (e.g., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):",
+        install: "Install",
+        cmdSearch: "Search action or work...",
+        zen: "Zen Mode (hide bars)"
+      }
+    };
+
+    let currentLang = localStorage.getItem("pylv_lang") || "lv";
+    function t(key) {
+      return translations[currentLang][key] || key;
+    }
+
+    window.toggleLanguage = function() {
+      currentLang = currentLang === "lv" ? "en" : "lv";
+      localStorage.setItem("pylv_lang", currentLang);
+      updateTexts();
+      showToast(currentLang === "en" ? "Language switched to English" : "Valoda nomainīta uz latviešu");
+    };
+
+    function updateTexts() {
+      document.getElementById("py-dot").title = t("brandDot");
+      document.getElementById("btn-new-work").textContent = t("newWork");
+      document.getElementById("opt-examples").textContent = t("examples");
+      document.getElementById("opt-hello").textContent = t("exHello");
+      document.getElementById("opt-vars").textContent = t("exVars");
+      document.getElementById("opt-calc").textContent = t("exCalc");
+      document.getElementById("opt-guess").textContent = t("exGuess");
+      document.getElementById("opt-plot").textContent = t("exPlot");
+      document.getElementById("btn-pkgs").textContent = t("packages");
+      document.getElementById("account-btn").textContent = currentUser ? `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})` : t("account");
+      document.getElementById("run-btn-text").textContent = t("run");
+      document.getElementById("lang-btn").textContent = currentLang === "lv" ? "EN" : "LV";
+      document.getElementById("lang-btn").title = currentLang === "lv" ? "Switch to English" : "Pārslēgt uz latviešu";
+
+      document.getElementById("upload-label").textContent = t("upload");
+      document.getElementById("theme-label").textContent = t("theme");
+      document.getElementById("console-title").textContent = t("console");
+      document.getElementById("copy-label").textContent = t("copy");
+      document.getElementById("clear-label").textContent = t("clear");
+
+      document.getElementById("account-modal-title").textContent = t("accountTitle");
+      document.getElementById("auth-desc").textContent = t("accountDesc");
+      document.getElementById("auth-email").placeholder = t("emailPlaceholder");
+      document.getElementById("auth-pass").placeholder = t("passPlaceholder");
+      document.getElementById("btn-offline").textContent = t("onlyLocal");
+      document.getElementById("btn-register").textContent = t("register");
+      document.getElementById("btn-login").textContent = t("login");
+
+      if (currentUser) {
+        document.getElementById("logged-user-info").textContent = `${t("loggedIn")} ${currentUser.email}`;
+        document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
+      } else {
+        document.getElementById("status-sync").textContent = t("storageLocal");
+      }
+
+      document.getElementById("pkg-modal-title").textContent = t("pkgTitle");
+      document.getElementById("pkg-modal-desc").innerHTML = t("pkgDesc");
+      document.getElementById("pkg-install-btn").textContent = t("install");
+      document.getElementById("pkg-close-btn").textContent = t("close");
+      document.getElementById("modal-btn-new").textContent = t("newJobBtn");
+      document.getElementById("modal-btn-restore").textContent = t("restoreCloud");
+      document.getElementById("modal-btn-close").textContent = t("close");
+      document.getElementById("modal-btn-logout").textContent = t("logout");
+      document.getElementById("cmd-search").placeholder = t("cmdSearch");
+    }
+
+    // === Firebase Konfigurācija ===
     const RTDB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app";
     const firebaseConfig = {
       apiKey: "AIzaSyCNqymxyT3pQuYSMDVReyPggyyKleovjdU",
@@ -824,7 +968,7 @@ print("1\\t2\\t3\\t4\\t5")
     // === Firebase Authentication un Individuālais Mākonis ===
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
-      updateAccountUI();
+      updateTexts();
       if (user) {
         closeModal("account-modal");
         await syncFromFirebase(false);
@@ -832,24 +976,6 @@ print("1\\t2\\t3\\t4\\t5")
         document.getElementById("account-modal").classList.add("open");
       }
     });
-
-    function updateAccountUI() {
-      const btn = document.getElementById("account-btn");
-      const status = document.getElementById("status-sync");
-      if (currentUser) {
-        btn.innerHTML = `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})`;
-        status.textContent = `Mākonis: ${currentUser.email}`;
-        document.getElementById("auth-form-container").style.display = "none";
-        document.getElementById("auth-logged-in").style.display = "block";
-        document.getElementById("logged-user-info").textContent = `✓ Pieslēgts kā ${currentUser.email}`;
-        renderModalWorksList();
-      } else {
-        btn.innerHTML = "🔒 Konts / Mākonis";
-        status.textContent = "Krātuve: Lokāli";
-        document.getElementById("auth-form-container").style.display = "block";
-        document.getElementById("auth-logged-in").style.display = "none";
-      }
-    }
 
     window.renderModalWorksList = function() {
       const list = document.getElementById("modal-works-list");
@@ -870,9 +996,11 @@ print("1\\t2\\t3\\t4\\t5")
     };
 
     window.openAccountModal = function() {
-      updateAccountUI();
+      updateTexts();
       document.getElementById("auth-error").style.display = "none";
       document.getElementById("account-modal").classList.add("open");
+      document.getElementById("auth-form-container").style.display = currentUser ? "none" : "block";
+      document.getElementById("auth-logged-in").style.display = currentUser ? "block" : "none";
     };
 
     window.continueOffline = function() {
@@ -931,7 +1059,7 @@ print("1\\t2\\t3\\t4\\t5")
             files = cloudFiles;
             saveLocal();
             switchFile(Object.keys(files)[0]);
-            updateAccountUI();
+            updateTexts();
             showToast(`Ielādēti ${Object.keys(files).length} darbi no tava mākoņa!`);
           } else {
             files = { ...cloudFiles, ...files };
@@ -942,7 +1070,7 @@ print("1\\t2\\t3\\t4\\t5")
         } else {
           await pushToFirebase();
         }
-        document.getElementById("status-sync").textContent = `Mākonis: ${currentUser.email}`;
+        document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
       } catch (e) {
         document.getElementById("status-sync").textContent = "Mākonis: Kļūda ielādējot";
       }
@@ -959,7 +1087,7 @@ print("1\\t2\\t3\\t4\\t5")
       if (!currentUser) return;
       try {
         await set(ref(rtdb, `users/${currentUser.uid}/py_files`), files);
-        document.getElementById("status-sync").textContent = `Mākonis: Saglabāts (${Object.keys(files).length})`;
+        document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
         document.getElementById("account-btn").innerHTML = `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})`;
       } catch (e) {
         document.getElementById("status-sync").textContent = "Mākonis: Kļūda saglabājot";
@@ -976,10 +1104,10 @@ print("1\\t2\\t3\\t4\\t5")
       try {
         pyodide = await loadPyodide();
         document.getElementById("py-dot").classList.add("ready");
-        document.getElementById("status-py").textContent = "Python 3.11: gatavs";
+        document.getElementById("status-py").textContent = t("readyPy");
         document.getElementById("run-btn").disabled = false;
         clearConsole();
-        appendConsole("Python 3.11 gatavs darbam. Nospied Ctrl+Enter, lai palaistu.\n", "line-sys");
+        appendConsole((currentLang === "en" ? "Python 3.11 ready. Press Ctrl+Enter to run.\n" : "Python 3.11 gatavs darbam. Nospied Ctrl+Enter, lai palaistu.\n"), "line-sys");
       } catch (err) {
         appendConsole("Neizdevās ielādēt Python dzinēju: " + err.message, "line-err");
       }
@@ -1017,7 +1145,7 @@ print("1\\t2\\t3\\t4\\t5")
     window.copyConsole = function() {
       const text = document.getElementById("console-output").innerText;
       navigator.clipboard.writeText(text);
-      showToast("Konsoles saturs nokopēts!");
+      showToast(currentLang === "en" ? "Console content copied!" : "Konsoles saturs nokopēts!");
     };
 
     window.requestPyInput = function(promptText) {
@@ -1095,7 +1223,7 @@ except ImportError:
         await pyodide.runPythonAsync(codeToRun, { filename: activeFile });
 
         const elapsed = Math.round(performance.now() - startTime);
-        document.getElementById("status-time").textContent = `Izpildīts: ${elapsed} ms`;
+        document.getElementById("status-time").textContent = currentLang === "en" ? `Executed: ${elapsed} ms` : `Izpildīts: ${elapsed} ms`;
       } catch (err) {
         appendConsole("\n" + err.message + "\n", "line-err");
       } finally {
@@ -1125,7 +1253,7 @@ except ImportError:
       if (!pkg || !pyodide) return;
       const btn = document.getElementById("pkg-install-btn");
       btn.disabled = true;
-      btn.textContent = "Instalē...";
+      btn.textContent = currentLang === "en" ? "Installing..." : "Instalē...";
       appendConsole(`Instalē pakotni '${pkg}'...\n`, "line-sys");
       try {
         await pyodide.loadPackage("micropip");
@@ -1138,7 +1266,7 @@ except ImportError:
         appendConsole(`Kļūda instalējot '${pkg}': ${e.message}\n`, "line-err");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Instalēt";
+        btn.textContent = t("install");
       }
     };
 
@@ -1207,19 +1335,19 @@ except ImportError:
     // === Komandu palete ===
     function getCommands() {
       const base = [
-        { label: "Palaist kodu", key: "Ctrl+Enter", action: () => runCode() },
-        { label: "Jauns darbs / fails", key: "+ Darbs", action: () => createNewFile() },
-        { label: "Mans mākoņa konts un darbi", key: "👤", action: () => openAccountModal() },
-        { label: "Instalēt pakotnes (micropip)", key: "📦", action: () => openPkgModal() },
-        { label: "Lejupielādēt aktīvo failu (.py)", key: ".PY", action: () => downloadActiveFile() },
-        { label: "Lejupielādēt visus darbus (.zip)", key: "ZIP", action: () => downloadZip() },
-        { label: "Mainīt gaišo / tumšo tēmu", key: "Tēma", action: () => toggleTheme() },
-        { label: "Zen režīms (paslēpt joslas)", key: "Alt+Z", action: () => toggleZen() },
-        { label: "Notīrīt konsoli", key: "Clear", action: () => clearConsole() }
+        { label: currentLang === "en" ? "Run code" : "Palaist kodu", key: "Ctrl+Enter", action: () => runCode() },
+        { label: currentLang === "en" ? "New work / file" : "Jauns darbs / fails", key: "+ Darbs", action: () => createNewFile() },
+        { label: currentLang === "en" ? "My cloud account & works" : "Mans mākoņa konts un darbi", key: "👤", action: () => openAccountModal() },
+        { label: currentLang === "en" ? "Install packages (micropip)" : "Instalēt pakotnes (micropip)", key: "📦", action: () => openPkgModal() },
+        { label: currentLang === "en" ? "Download active file (.py)" : "Lejupielādēt aktīvo failu (.py)", key: ".PY", action: () => downloadActiveFile() },
+        { label: currentLang === "en" ? "Download all works (.zip)" : "Lejupielādēt visus darbus (.zip)", key: "ZIP", action: () => downloadZip() },
+        { label: currentLang === "en" ? "Toggle light / dark theme" : "Mainīt gaišo / tumšo tēmu", key: "Tēma", action: () => toggleTheme() },
+        { label: currentLang === "en" ? "Zen mode (hide bars)" : "Zen režīms (paslēpt joslas)", key: "Alt+Z", action: () => toggleZen() },
+        { label: currentLang === "en" ? "Clear console" : "Notīrīt konsoli", key: "Clear", action: () => clearConsole() }
       ];
       const fileCmds = Object.keys(files).map(name => ({
-        label: `Atvērt darbu: ${name}`,
-        key: name === activeFile ? "Aktīvs" : "Fails",
+        label: (currentLang === "en" ? `Open work: ${name}` : `Atvērt darbu: ${name}`),
+        key: name === activeFile ? (currentLang === "en" ? "Active" : "Aktīvs") : (currentLang === "en" ? "File" : "Fails"),
         action: () => switchFile(name)
       }));
       return [...base, ...fileCmds];
@@ -1300,6 +1428,7 @@ except ImportError:
     const savedTheme = localStorage.getItem("pylv_theme");
     if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
 
+    updateTexts();
     renderTabs();
     initPython();
   </script>
