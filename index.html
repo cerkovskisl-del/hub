@@ -107,13 +107,16 @@
 
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-    /* Maza, nemanāma poga logotipā */
+    /* Maza, nemanāma poga logotipā, kas tagad veido iekšējo ceļu /secret */
     .secret-link {
       opacity: 0.25;
       color: var(--muted);
       padding: 3px 6px;
       border-radius: 4px;
       text-decoration: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
       transition: opacity 0.2s, color 0.2s, background 0.2s;
       display: inline-flex;
       align-items: center;
@@ -520,10 +523,10 @@
     <div class="brand">
       <span class="brand-dot" id="py-dot" title="Python dzinēja statuss"></span>
       <span>py.lv</span>
-      <!-- Maza nemanāma poga, kas ved uz otru Vercel lapu -->
-      <a href="https://python-ten-steel.vercel.app/" target="_blank" class="secret-link" title="Atvērt papildu vietni">
+      <!-- Slepenā poga, kas tagad atver iekšējo ceļu /secret -->
+      <button onclick="openSecretPage()" class="secret-link" title="Atvērt slepeno sadaļu">
         <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-      </a>
+      </button>
     </div>
 
     <div class="tabs-bar" id="tabs-bar"></div>
@@ -745,15 +748,23 @@
     }
 
     // === URL Ceļu (Routing) sinhronizācija ===
+    let isSecretMode = false;
+
     function syncUrlPath(replace = false) {
       const langPrefix = currentLang === "en" ? "/en" : "";
-      const filePart = activeFile ? "/" + encodeURIComponent(activeFile) : "";
-      const targetPath = (langPrefix + filePart) || "/";
+      let targetPath = "";
+      if (isSecretMode) {
+        targetPath = langPrefix + "/secret";
+      } else {
+        const filePart = activeFile ? "/" + encodeURIComponent(activeFile) : "";
+        targetPath = (langPrefix + filePart) || "/";
+      }
+
       if (window.location.pathname !== targetPath) {
         if (replace) {
-          window.history.replaceState({ file: activeFile, lang: currentLang }, "", targetPath);
+          window.history.replaceState({ file: activeFile, lang: currentLang, secret: isSecretMode }, "", targetPath);
         } else {
-          window.history.pushState({ file: activeFile, lang: currentLang }, "", targetPath);
+          window.history.pushState({ file: activeFile, lang: currentLang, secret: isSecretMode }, "", targetPath);
         }
       }
     }
@@ -769,6 +780,12 @@
         idx = 1;
       }
 
+      if (segments[idx] === "secret") {
+        isSecretMode = true;
+        triggerSecretView();
+        return;
+      }
+
       if (segments[idx]) {
         let reqFile = segments[idx];
         if (!reqFile.endsWith(".py")) reqFile += ".py";
@@ -782,10 +799,25 @@
       }
     }
 
+    window.openSecretPage = function() {
+      isSecretMode = true;
+      syncUrlPath();
+      triggerSecretView();
+    };
+
+    function triggerSecretView() {
+      // Šeit vari definēt, kas notiek, kad atver /secret ceļu
+      clearConsole();
+      appendConsole("=== SLEPETAIS REŽĪMS ATVERTS (/secret) ===\n", "line-sys");
+      appendConsole("Šeit tu vari izveidot jebkādu papildu funkcionalitāti!\n", "line-in");
+      showToast("Atvērts /secret ceļš!");
+    }
+
     window.addEventListener("popstate", () => {
+      isSecretMode = false;
       applyUrlRoute(false);
       updateTexts();
-      if (files[activeFile]) {
+      if (!isSecretMode && files[activeFile]) {
         editor.setValue(files[activeFile]);
         renderTabs();
       }
@@ -940,7 +972,7 @@ print("1\\t2\\t3\\t4\\t5")
       Object.keys(files).forEach(name => {
         const tab = document.createElement("div");
         tab.className = `tab ${name === activeFile ? "active" : ""}`;
-        tab.onclick = () => switchFile(name);
+        tab.onclick = () => { isSecretMode = false; switchFile(name); };
         tab.ondblclick = () => renameFile(name);
         tab.title = currentLang === "en" ? "Click to open · Double-click to rename" : "Klikšķini, lai atvērtu · Dubultklikšķis, lai pārsauktu";
 
@@ -966,6 +998,7 @@ print("1\\t2\\t3\\t4\\t5")
 
     window.switchFile = function(name) {
       if (!files[name]) return;
+      isSecretMode = false;
       activeFile = name;
       localStorage.setItem("pylv_active", activeFile);
       editor.setValue(files[activeFile]);
@@ -1042,7 +1075,7 @@ print("1\\t2\\t3\\t4\\t5")
       list.innerHTML = "";
       Object.keys(files).forEach(name => {
         const row = document.createElement("div");
-        row.className = `work-item ${name === activeFile ? "active-work" : ""}`;
+        row.className = `work-item ${name === activeFile && !isSecretMode ? "active-work" : ""}`;
         row.innerHTML = `
           <span style="cursor:pointer; flex:1;" onclick="switchFile('${name}'); closeModal('account-modal');">${name}</span>
           <div style="display:flex; gap:6px;">
@@ -1118,8 +1151,10 @@ print("1\\t2\\t3\\t4\\t5")
             files = cloudFiles;
             saveLocal();
             applyUrlRoute(false);
-            if (!files[activeFile]) activeFile = Object.keys(files)[0];
-            switchFile(activeFile);
+            if (!isSecretMode) {
+              if (!files[activeFile]) activeFile = Object.keys(files)[0];
+              switchFile(activeFile);
+            }
             updateTexts();
             showToast(currentLang === "en" ? `Loaded ${Object.keys(files).length} works from cloud!` : `Ielādēti ${Object.keys(files).length} darbi no tava mākoņa!`);
           } else {
@@ -1167,8 +1202,10 @@ print("1\\t2\\t3\\t4\\t5")
         document.getElementById("py-dot").classList.add("ready");
         document.getElementById("status-py").textContent = t("readyPy");
         document.getElementById("run-btn").disabled = false;
-        clearConsole();
-        appendConsole((currentLang === "en" ? "Python 3.11 ready. Press Ctrl+Enter to run.\n" : "Python 3.11 gatavs darbam. Nospied Ctrl+Enter, lai palaistu.\n"), "line-sys");
+        if (!isSecretMode) {
+          clearConsole();
+          appendConsole((currentLang === "en" ? "Python 3.11 ready. Press Ctrl+Enter to run.\n" : "Python 3.11 gatavs darbam. Nospied Ctrl+Enter, lai palaistu.\n"), "line-sys");
+        }
       } catch (err) {
         appendConsole((currentLang === "en" ? "Failed to load Python engine: " : "Neizdevās ielādēt Python dzinēju: ") + err.message, "line-err");
       }
@@ -1408,7 +1445,7 @@ except ImportError:
       ];
       const fileCmds = Object.keys(files).map(name => ({
         label: (currentLang === "en" ? `Open work: ${name}` : `Atvērt darbu: ${name}`),
-        key: name === activeFile ? (currentLang === "en" ? "Active" : "Aktīvs") : (currentLang === "en" ? "File" : "Fails"),
+        key: name === activeFile && !isSecretMode ? (currentLang === "en" ? "Active" : "Aktīvs") : (currentLang === "en" ? "File" : "Fails"),
         action: () => switchFile(name)
       }));
       return [...base, ...fileCmds];
