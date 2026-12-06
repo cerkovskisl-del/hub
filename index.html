@@ -1,1535 +1,1318 @@
 <!DOCTYPE html>
-<html lang="lv" data-theme="dark">
+<html lang="lv">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>py.lv — Python 3.11</title>
-
-  <!-- CodeMirror -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/indent-fold.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
-
-  <!-- JSZip -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
-  <!-- Pyodide -->
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
-
-  <!-- Font Awesome ikonas -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
+  <title>Minecraft 3D Multiplayer — Ultimate HD Graphics & Infinite Survival</title>
   <style>
-    :root {
-      --bg: #0b0b0c;
-      --surface: #121214;
-      --surface-hover: #1a1a1e;
-      --border: #232329;
-      --text: #ececef;
-      --muted: #7c7c87;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --green: #22c55e;
-      --red: #ef4444;
-      --yellow: #eab308;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background: #0b1329; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    #game-canvas { display: block; width: 100%; height: 100%; }
+
+    /* Crosshair */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; width: 22px; height: 22px;
+      transform: translate(-50%, -50%); pointer-events: none; z-index: 10;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: rgba(255, 255, 255, 0.95);
+      mix-blend-mode: difference;
+    }
+    #crosshair::before { top: 10px; left: 0; width: 22px; height: 2px; }
+    #crosshair::after { top: 0; left: 10px; width: 2px; height: 22px; }
+
+    /* HUD */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+    
+    #top-left {
+      position: absolute; top: 14px; left: 14px; color: #f8fafc;
+      background: rgba(15, 23, 42, 0.65); padding: 10px 14px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.15);
+      font-size: 13px; line-height: 1.5; backdrop-filter: blur(8px);
+    }
+    #player-list {
+      position: absolute; top: 14px; right: 14px; color: #f8fafc;
+      background: rgba(15, 23, 42, 0.65); padding: 12px 16px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.15);
+      font-size: 13px; min-width: 185px; backdrop-filter: blur(8px);
+    }
+    #player-list h3 { font-size: 13px; margin-bottom: 8px; color: #4ade80; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 5px; }
+    .player-entry { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .player-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 6px currentColor; }
+
+    /* Chat */
+    #chat-box {
+      position: absolute; bottom: 115px; left: 14px; width: 350px;
+      display: flex; flex-direction: column; gap: 4px; pointer-events: auto;
+    }
+    #chat-messages {
+      max-height: 145px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
+      font-size: 13px; color: #fff; text-shadow: 1px 1px 2px #000;
+    }
+    .chat-msg { background: rgba(15, 23, 42, 0.55); padding: 4px 9px; border-radius: 5px; backdrop-filter: blur(4px); }
+    #chat-input {
+      display: none; width: 100%; padding: 7px 11px; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #64748b; color: #fff; border-radius: 5px; outline: none; font-size: 13px;
     }
 
-    [data-theme="light"] {
-      --bg: #ffffff;
-      --surface: #f7f7f8;
-      --surface-hover: #ededf0;
-      --border: #e4e4e7;
-      --text: #18181b;
-      --muted: #71717a;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
+    /* Bottom Survival Bars + Hotbar */
+    #bottom-hud {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+    }
+    #status-bars {
+      width: 100%; display: flex; justify-content: space-between; padding: 0 4px;
+    }
+    .bar-group { display: flex; gap: 2px; font-size: 16px; filter: drop-shadow(1px 1px 2px #000); }
+    
+    #hotbar {
+      display: flex; gap: 5px; background: rgba(15, 23, 42, 0.8);
+      padding: 6px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.25);
+      backdrop-filter: blur(8px); box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+    }
+    .slot {
+      width: 50px; height: 50px; background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.22); border-radius: 6px; position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff; font-size: 11px; text-align: center; transition: transform 0.1s;
+    }
+    .slot.active { border-color: #fff; background: rgba(255,255,255,0.28); transform: scale(1.07); box-shadow: 0 0 12px rgba(255,255,255,0.4); }
+    .slot-key { position: absolute; top: 2px; left: 4px; font-size: 10px; color: #cbd5e1; }
+    .slot-count { position: absolute; bottom: 2px; right: 4px; font-size: 11px; font-weight: bold; text-shadow: 1px 1px 1px #000; }
+    .slot-icon { width: 24px; height: 24px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.5); box-shadow: inset 0 0 4px rgba(255,255,255,0.3); }
+
+    /* Crafting Modal (E) */
+    #crafting-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      z-index: 20; align-items: center; justify-content: center; pointer-events: auto;
+      backdrop-filter: blur(5px);
+    }
+    #crafting-panel {
+      background: #1e293b; border: 2px solid #475569; border-radius: 12px;
+      padding: 22px; width: 440px; color: #fff; box-shadow: 0 15px 35px rgba(0,0,0,0.9);
+    }
+    #crafting-panel h2 { margin-bottom: 14px; font-size: 18px; color: #4ade80; }
+    .recipe {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0f172a; padding: 10px 12px; border-radius: 7px; margin-bottom: 8px;
+      border: 1px solid #334155;
+    }
+    .recipe-info { font-size: 13px; }
+    .recipe-info span { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .craft-btn {
+      background: #22c55e; color: #000; border: none; padding: 7px 14px;
+      border-radius: 5px; font-weight: bold; cursor: pointer;
+    }
+    .craft-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+    /* Damage Flash */
+    #damage-flash {
+      position: fixed; inset: 0; background: rgba(220, 38, 38, 0.4);
+      pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 15;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      font-size: 13px;
+    /* Login Screen */
+    #login-screen {
+      position: fixed; inset: 0; background: radial-gradient(circle at center, #1e293b, #070b14);
+      display: flex; align-items: center; justify-content: center; z-index: 50;
     }
-
-    /* Top Bar */
-    .topbar {
-      height: 48px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      gap: 10px;
-      flex-shrink: 0;
+    #login-card {
+      background: rgba(30, 41, 59, 0.9); border: 1px solid #475569; padding: 32px;
+      border-radius: 14px; width: 350px; text-align: center; color: #fff;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.7); backdrop-filter: blur(10px);
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.02em;
-      user-select: none;
+    #login-card h1 { font-size: 26px; margin-bottom: 6px; color: #4ade80; letter-spacing: 1px; }
+    #login-card p { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
+    #nickname-input {
+      width: 100%; padding: 11px; border-radius: 7px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 14px; outline: none;
     }
-
-    .brand-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--yellow);
-      transition: background 0.3s;
+    #color-picker-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+    .color-opt {
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.15s;
     }
-    .brand-dot.ready { background: var(--green); }
-    .brand-dot.busy { background: var(--accent); animation: pulse 1s infinite; }
-
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-
-    /* Maza, nemanāma poga logotipā, kas tagad veido iekšējo ceļu /secret */
-    .secret-link {
-      opacity: 0.25;
-      color: var(--muted);
-      padding: 3px 6px;
-      border-radius: 4px;
-      text-decoration: none;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      transition: opacity 0.2s, color 0.2s, background 0.2s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+    .color-opt.selected { border-color: #fff; transform: scale(1.18); }
+    #play-btn {
+      width: 100%; padding: 12px; background: #22c55e; color: #000; font-weight: bold;
+      border: none; border-radius: 7px; font-size: 16px; cursor: pointer; transition: background 0.15s;
     }
-    .secret-link:hover {
-      opacity: 1;
-      color: var(--text);
-      background: var(--surface-hover);
-    }
-
-    .tabs-bar {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      overflow-x: auto;
-      flex: 1;
-      scrollbar-width: none;
-    }
-    .tabs-bar::-webkit-scrollbar { display: none; }
-
-    .tab {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      cursor: pointer;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
-    .tab:hover { background: var(--surface-hover); color: var(--text); }
-    .tab.active {
-      background: var(--bg);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .tab-close {
-      opacity: 0.5;
-      font-size: 14px;
-      line-height: 1;
-      padding: 0 2px;
-      border-radius: 3px;
-    }
-    .tab-close:hover { opacity: 1; background: var(--surface-hover); color: var(--red); }
-
-    .icon-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--muted);
-      padding: 5px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.15s;
-      white-space: nowrap;
-    }
-    .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
-
-    .run-btn {
-      background: var(--green);
-      color: #052e16;
-      border: none;
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 12px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: opacity 0.15s;
-    }
-    .run-btn:hover { opacity: 0.9; }
-    .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    /* Workspace */
-    .workspace {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .editor-pane {
-      width: 55%;
-      min-width: 240px;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-    }
-
-    .resizer {
-      width: 4px;
-      background: var(--border);
-      cursor: col-resize;
-      transition: background 0.15s;
-      flex-shrink: 0;
-    }
-    .resizer:hover, .resizer.dragging { background: var(--accent); }
-
-    .console-pane {
-      flex: 1;
-      min-width: 240px;
-      display: flex;
-      flex-direction: column;
-      background: var(--surface);
-    }
-
-    .pane-header {
-      height: 32px;
-      padding: 0 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      user-select: none;
-    }
-
-    /* CodeMirror Overrides */
-    .CodeMirror {
-      flex: 1;
-      height: 100%;
-      font-family: var(--font-mono);
-      font-size: 14px;
-      line-height: 1.6;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .CodeMirror-gutters {
-      background: var(--bg);
-      border-right: 1px solid var(--border);
-    }
-    .CodeMirror-linenumber { color: var(--muted); }
-    .CodeMirror-cursor { border-left: 2px solid var(--accent); }
-    .CodeMirror-activeline-background { background: rgba(125, 125, 140, 0.06); }
-    .cm-s-default .cm-keyword { color: #c084fc; font-weight: 500; }
-    .cm-s-default .cm-builtin { color: #38bdf8; }
-    .cm-s-default .cm-def { color: #60a5fa; }
-    .cm-s-default .cm-string { color: #4ade80; }
-    .cm-s-default .cm-number { color: #fb923c; }
-    .cm-s-default .cm-comment { color: #64748b; font-style: italic; }
-    .cm-s-default .cm-operator { color: #94a3b8; }
-
-    [data-theme="light"] .cm-s-default .cm-keyword { color: #7e22ce; }
-    [data-theme="light"] .cm-s-default .cm-builtin { color: #0284c7; }
-    [data-theme="light"] .cm-s-default .cm-def { color: #1d4ed8; }
-    [data-theme="light"] .cm-s-default .cm-string { color: #15803d; }
-    [data-theme="light"] .cm-s-default .cm-number { color: #c2410c; }
-
-    /* Console Output */
-    .console-output {
-      flex: 1;
-      padding: 14px;
-      overflow-y: auto;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .line-err { color: var(--red); }
-    .line-sys { color: var(--muted); font-size: 12px; }
-    .line-in { color: var(--accent); }
-    .err-link {
-      text-decoration: underline;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .err-link:hover { opacity: 0.8; }
-
-    .plot-img {
-      max-width: 100%;
-      border-radius: 8px;
-      margin: 8px 0;
-      border: 1px solid var(--border);
-      background: #fff;
-    }
-
-    .input-row {
-      display: none;
-      align-items: center;
-      padding: 8px 12px;
-      border-top: 1px solid var(--border);
-      background: var(--bg);
-      gap: 8px;
-    }
-    .input-row.active { display: flex; }
-    .input-prompt {
-      font-family: var(--font-mono);
-      color: var(--accent);
-      font-size: 13px;
-      white-space: nowrap;
-    }
-    .input-field {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      outline: none;
-    }
-
-    /* Status Bar */
-    .statusbar {
-      height: 24px;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      user-select: none;
-      flex-shrink: 0;
-    }
-    .status-group { display: flex; align-items: center; gap: 14px; }
-
-    /* Modal */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(4px);
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      width: 100%;
-      max-width: 420px;
-      padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
-    }
-    .modal h3 { font-size: 15px; margin-bottom: 8px; }
-    .modal p { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
-
-    .modal input {
-      width: 100%;
-      padding: 9px 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-size: 13px;
-      margin-bottom: 12px;
-      outline: none;
-    }
-    .modal input:focus { border-color: var(--accent); }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      padding: 7px 14px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-primary:hover { background: var(--accent-hover); }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.15);
-      color: var(--red);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      padding: 7px 14px;
-      border-radius: 6px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .auth-error {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: var(--red);
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      margin-bottom: 12px;
-      display: none;
-    }
-
-    /* Cloud Works List inside Modal */
-    .works-list {
-      max-height: 220px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .work-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-    .work-item.active-work {
-      border-color: var(--accent);
-    }
-
-    /* Command Palette */
-    .cmd-list {
-      max-height: 260px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .cmd-item {
-      padding: 8px 10px;
-      border-radius: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      font-size: 12px;
-    }
-    .cmd-item:hover, .cmd-item.selected { background: var(--surface-hover); }
-    .cmd-key {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--muted);
-      background: var(--bg);
-      padding: 2px 6px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-    }
-
-    /* Zen Mode */
-    body.zen .topbar, body.zen .statusbar { display: none; }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 34px;
-      right: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 12px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-      opacity: 0;
-      transform: translateY(8px);
-      transition: all 0.2s;
-      pointer-events: none;
-      z-index: 200;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
-
-    @media (max-width: 720px) {
-      .workspace { flex-direction: column; }
-      .editor-pane { width: 100% !important; height: 52%; }
-      .resizer { width: 100%; height: 4px; cursor: row-resize; }
-      .console-pane { height: 48%; }
+    #play-btn:hover { background: #16a34a; }
+    #controls-help {
+      margin-top: 15px; font-size: 11px; color: #94a3b8; text-align: left; line-height: 1.55;
     }
   </style>
 </head>
 <body>
 
-  <!-- Hidden file upload -->
-  <input type="file" id="upload-input" accept=".py,.txt" multiple style="display:none;" onchange="handleFileUpload(event)" />
-
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-dot" id="py-dot" title="Python dzinēja statuss"></span>
-      <span>py.lv</span>
-      <!-- Slepenā poga, kas tagad atver iekšējo ceļu /secret -->
-      <button onclick="openSecretPage()" class="secret-link" title="Atvērt slepeno sadaļu">
-        <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-      </button>
-    </div>
-
-    <div class="tabs-bar" id="tabs-bar"></div>
-
-    <button class="icon-btn" id="btn-new-work" onclick="createNewFile()" title="Jauns darbs / fails">+ Darbs</button>
-
-    <div style="display:flex; align-items:center; gap:6px;">
-      <select id="examples-select" class="icon-btn" onchange="loadExample(this.value)" title="Piemēri">
-        <option value="" id="opt-examples">Piemēri...</option>
-        <option value="hello" id="opt-hello">Sveika, pasaule</option>
-        <option value="variables" id="opt-vars">Mainīgie un izvade</option>
-        <option value="calc" id="opt-calc">Kalkulators (input)</option>
-        <option value="guess" id="opt-guess">Skaitļu minēšana</option>
-        <option value="plot" id="opt-plot">Grafiks (matplotlib)</option>
-      </select>
-
-      <button class="icon-btn" id="btn-pkgs" onclick="openPkgModal()" title="Instalēt Python pakotnes">Pakotnes</button>
-      <button class="icon-btn" onclick="openCmdPalette()" title="Komandu palete (Ctrl+K)">⌘K</button>
-      <button class="icon-btn" id="lang-btn" onclick="toggleLanguage()" title="Mainīt valodu / Change Language">EN</button>
-      <button class="icon-btn" id="account-btn" onclick="openAccountModal()">🔒 Konts / Mākonis</button>
-      <button class="run-btn" id="run-btn" onclick="runCode()" disabled title="Palaist (Ctrl+Enter)"><i class="fa-solid fa-play"></i> <span id="run-btn-text">Palaist</span></button>
-    </div>
-  </header>
-
-  <!-- Main Workspace -->
-  <main class="workspace" id="workspace">
-    <section class="editor-pane" id="editor-pane">
-      <div class="pane-header">
-        <span id="active-filename">darbs_1.py</span>
-        <div style="display:flex; gap:10px;">
-          <span id="upload-label" style="cursor:pointer;" onclick="document.getElementById('upload-input').click()" title="Augšupielādēt .py">Augšupielādēt</span>
-          <span style="cursor:pointer;" onclick="downloadActiveFile()" title="Lejupielādēt aktīvo failu">.PY</span>
-          <span style="cursor:pointer;" onclick="downloadZip()" title="Lejupielādēt visus darbus .zip">ZIP</span>
-          <span id="theme-label" style="cursor:pointer;" onclick="toggleTheme()" title="Mainīt tēmu">Tēma</span>
-        </div>
+  <!-- Login Screen -->
+  <div id="login-screen">
+    <div id="login-card">
+      <h1>MINECRAFT 3D</h1>
+      <p>HD Ēnotā Grafika • Bezgalīga Pasaule • PvP</p>
+      <input type="text" id="nickname-input" placeholder="Ievadi savu segvārdu..." maxlength="16" />
+      <div id="color-picker-row">
+        <div class="color-opt selected" data-color="#3b82f6" style="background:#3b82f6"></div>
+        <div class="color-opt" data-color="#ef4444" style="background:#ef4444"></div>
+        <div class="color-opt" data-color="#22c55e" style="background:#22c55e"></div>
+        <div class="color-opt" data-color="#eab308" style="background:#eab308"></div>
+        <div class="color-opt" data-color="#a855f7" style="background:#a855f7"></div>
       </div>
-      <textarea id="code-editor"></textarea>
-    </section>
-
-    <div class="resizer" id="resizer"></div>
-
-    <section class="console-pane">
-      <div class="pane-header">
-        <span id="console-title">Konsole</span>
-        <div style="display:flex; gap:10px;">
-          <span id="copy-label" style="cursor:pointer;" onclick="copyConsole()" title="Kopēt izvadi">Kopēt</span>
-          <span id="clear-label" style="cursor:pointer;" onclick="clearConsole()">Notīrīt</span>
-        </div>
-      </div>
-      <div class="console-output" id="console-output">
-        <div class="line-sys" id="console-init-msg">Ielādē Python 3.11 vidi...</div>
-      </div>
-      <div class="input-row" id="input-row">
-        <span class="input-prompt" id="input-prompt">></span>
-        <input type="text" class="input-field" id="input-field" autocomplete="off" placeholder="Ievadi un nospied Enter..." />
-      </div>
-    </section>
-  </main>
-
-  <!-- Status Bar -->
-  <footer class="statusbar">
-    <div class="status-group">
-      <span id="status-py">Python 3.11: ielādē...</span>
-      <span id="status-sync" style="cursor:pointer;" onclick="openAccountModal()">Krātuve: Nav pieslēgts</span>
-    </div>
-    <div class="status-group">
-      <span id="status-time"></span>
-      <span id="status-cursor">Rinda 1, Kol 1</span>
-    </div>
-  </footer>
-
-  <!-- Firebase Auth & Personal Cloud Modal -->
-  <div class="modal-backdrop open" id="account-modal">
-    <div class="modal">
-      <h3 id="account-modal-title">👤 Tavs py.lv Mākoņa konts</h3>
-      
-      <!-- Pieteikšanās / Reģistrācijas forma -->
-      <div id="auth-form-container">
-        <p id="auth-desc">Pieslēdzies vai reģistrējies ar e-pastu un paroli, lai katram lietotājam būtu savs privātais mākonis ar visiem darbiem.</p>
-        <div class="auth-error" id="auth-error"></div>
-        <input type="email" id="auth-email" placeholder="E-pasts (piem., janis@skola.lv)" />
-        <input type="password" id="auth-pass" placeholder="Parole (vismaz 6 simboli)" onkeydown="if(event.key==='Enter') handleFirebaseLogin()" />
-        <div class="modal-actions">
-          <button class="icon-btn" id="btn-offline" onclick="continueOffline()" title="Turpināt bez mākoņa">Tikai lokāli</button>
-          <button class="icon-btn" id="btn-register" style="border-color:var(--border); color:var(--text);" onclick="handleFirebaseRegister()">Reģistrēties</button>
-          <button class="btn-primary" id="btn-login" onclick="handleFirebaseLogin()">Pieslēgties</button>
-        </div>
-      </div>
-
-      <!-- Ielogotā lietotāja mākoņa darbu pārvaldnieks -->
-      <div id="auth-logged-in" style="display:none;">
-        <p style="color:var(--green); margin-bottom:10px;" id="logged-user-info">✓ Pieslēgts mākonim</p>
-        <div class="works-list" id="modal-works-list"></div>
-        <div class="modal-actions">
-          <button class="icon-btn" id="modal-btn-new" onclick="createNewFile(); renderModalWorksList();">+ Jauns darbs</button>
-          <button class="icon-btn" id="modal-btn-restore" onclick="syncFromFirebase(true)">Atjaunot no mākoņa</button>
-          <button class="icon-btn" id="modal-btn-close" onclick="closeModal('account-modal')">Aizvērt</button>
-          <button class="btn-danger" id="modal-btn-logout" onclick="handleFirebaseLogout()">Izrakstīties</button>
-        </div>
+      <button id="play-btn">IEIET PASAULĒ</button>
+      <div id="controls-help">
+        <b>W/A/S/D</b> - Kustība | <b>Space</b> - Lēkt | <b>Shift</b> - Skriet<br>
+        <b>Kreisais klikšķis</b> - Rakt / Sist PvP | <b>Labais klikšķis</b> - Likt bloku<br>
+        <b>1-9 / Rullītis</b> - Izvēlēties | <b>E</b> - Craftings | <b>T</b> - Čats
       </div>
     </div>
   </div>
 
-  <!-- Packages Modal -->
-  <div class="modal-backdrop" id="pkg-modal" onclick="if(event.target===this) closeModal('pkg-modal')">
-    <div class="modal">
-      <h3 id="pkg-modal-title">📦 Python pakotnes (micropip)</h3>
-      <p id="pkg-modal-desc">Ievadi pakotnes nosaukumu (piem., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):</p>
-      <input type="text" id="pkg-input" placeholder="numpy" onkeydown="if(event.key==='Enter') installPackage()" />
-      <div class="modal-actions">
-        <button class="icon-btn" id="pkg-close-btn" onclick="closeModal('pkg-modal')">Aizvērt</button>
-        <button class="btn-primary" id="pkg-install-btn" onclick="installPackage()">Instalēt</button>
+  <!-- Damage Flash -->
+  <div id="damage-flash"></div>
+
+  <!-- Crosshair -->
+  <div id="crosshair"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="top-left">
+      <div id="coords">XYZ: 0 / 0 / 0</div>
+      <div id="chunk-info">Čunks: 0, 0 | Laiks: Diena</div>
+      <div id="fps-counter">FPS: 60</div>
+    </div>
+
+    <div id="player-list">
+      <h3>Tiešsaistē (<span id="online-count">1</span>)</h3>
+      <div id="players-container"></div>
+    </div>
+
+    <div id="chat-box">
+      <div id="chat-messages"></div>
+      <input type="text" id="chat-input" placeholder="Raksti ziņu un spied Enter..." maxlength="100" />
+    </div>
+
+    <div id="bottom-hud">
+      <div id="status-bars">
+        <div class="bar-group" id="health-bar"></div>
+        <div class="bar-group" id="hunger-bar"></div>
       </div>
+      <div id="hotbar"></div>
     </div>
   </div>
 
-  <!-- Command Palette -->
-  <div class="modal-backdrop" id="cmd-modal" onclick="if(event.target===this) closeModal('cmd-modal')">
-    <div class="modal" style="max-width:460px;">
-      <input type="text" id="cmd-search" placeholder="Meklēt darbību vai darbu..." oninput="filterCommands()" />
-      <div class="cmd-list" id="cmd-list"></div>
+  <!-- Crafting Modal (E) -->
+  <div id="crafting-modal">
+    <div id="crafting-panel">
+      <h2>Craftings (Nospied E vai ESC, lai aizvērtu)</h2>
+      <div id="recipes-list"></div>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <canvas id="game-canvas"></canvas>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+  <!-- Three.js & Firebase Compat SDKs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 
-    // === Valodu tulkojumi (i18n) ===
-    const translations = {
-      lv: {
-        brandDot: "Python dzinēja statuss",
-        newWork: "+ Darbs",
-        examples: "Piemēri...",
-        exHello: "Sveika, pasaule",
-        exVars: "Mainīgie un izvade",
-        exCalc: "Kalkulators (input)",
-        exGuess: "Skaitļu minēšana",
-        exPlot: "Grafiks (matplotlib)",
-        packages: "Pakotnes",
-        account: "🔒 Konts / Mākonis",
-        run: "Palaist",
-        upload: "Augšupielādēt",
-        theme: "Tēma",
-        console: "Konsole",
-        copy: "Kopēt",
-        clear: "Notīrīt",
-        loadingPy: "Ielādē Python 3.11 vidi...",
-        readyPy: "Python 3.11: gatavs",
-        loadingPyStatus: "Python 3.11: ielādē...",
-        storageLocal: "Krātuve: Lokāli",
-        storageCloud: "Mākonis: ",
-        accountTitle: "👤 Tavs py.lv Mākoņa konts",
-        accountDesc: "Pieslēdzies vai reģistrējies ar e-pastu un paroli, lai katram lietotājam būtu savs privātais mākonis ar visiem darbiem.",
-        emailPlaceholder: "E-pasts (piem., janis@skola.lv)",
-        passPlaceholder: "Parole (vismaz 6 simboli)",
-        onlyLocal: "Tikai lokāli",
-        register: "Reģistrēties",
-        login: "Pieslēgties",
-        loggedIn: "✓ Pieslēgts mākonim",
-        newJobBtn: "+ Jauns darbs",
-        restoreCloud: "Atjaunot no mākoņa",
-        close: "Aizvērt",
-        logout: "Izrakstīties",
-        pkgTitle: "📦 Python pakotnes (micropip)",
-        pkgDesc: "Ievadi pakotnes nosaukumu (piem., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):",
-        install: "Instalēt",
-        cmdSearch: "Meklēt darbību vai darbu...",
-        zen: "Zen režīms (paslēpt joslas)"
-      },
-      en: {
-        brandDot: "Python engine status",
-        newWork: "+ Work",
-        examples: "Examples...",
-        exHello: "Hello World",
-        exVars: "Variables & Output",
-        exCalc: "Calculator (input)",
-        exGuess: "Number Guessing",
-        exPlot: "Plot (matplotlib)",
-        packages: "Packages",
-        account: "🔒 Account / Cloud",
-        run: "Run",
-        upload: "Upload",
-        theme: "Theme",
-        console: "Console",
-        copy: "Copy",
-        clear: "Clear",
-        loadingPy: "Loading Python 3.11 environment...",
-        readyPy: "Python 3.11: ready",
-        loadingPyStatus: "Python 3.11: loading...",
-        storageLocal: "Storage: Local",
-        storageCloud: "Cloud: ",
-        accountTitle: "👤 Your py.lv Cloud Account",
-        accountDesc: "Sign in or register with email and password to have your own private cloud with all your work.",
-        emailPlaceholder: "Email (e.g., john@school.com)",
-        passPlaceholder: "Password (at least 6 characters)",
-        onlyLocal: "Local only",
-        register: "Register",
-        login: "Sign In",
-        loggedIn: "✓ Connected to cloud",
-        newJobBtn: "+ New Work",
-        restoreCloud: "Restore from cloud",
-        close: "Close",
-        logout: "Sign Out",
-        pkgTitle: "📦 Python Packages (micropip)",
-        pkgDesc: "Enter package name (e.g., <code>numpy</code>, <code>matplotlib</code>, <code>sympy</code>):",
-        install: "Install",
-        cmdSearch: "Search action or work...",
-        zen: "Zen Mode (hide bars)"
-      }
-    };
-
-    let currentLang = localStorage.getItem("pylv_lang") || "lv";
-    function t(key) {
-      return translations[currentLang][key] || key;
-    }
-
-    // === URL Ceļu (Routing) sinhronizācija ===
-    let isSecretMode = false;
-
-    function syncUrlPath(replace = false) {
-      const langPrefix = currentLang === "en" ? "/en" : "";
-      let targetPath = "";
-      if (isSecretMode) {
-        targetPath = langPrefix + "/secret";
-      } else {
-        const filePart = activeFile ? "/" + encodeURIComponent(activeFile) : "";
-        targetPath = (langPrefix + filePart) || "/";
-      }
-
-      if (window.location.pathname !== targetPath) {
-        if (replace) {
-          window.history.replaceState({ file: activeFile, lang: currentLang, secret: isSecretMode }, "", targetPath);
-        } else {
-          window.history.pushState({ file: activeFile, lang: currentLang, secret: isSecretMode }, "", targetPath);
-        }
-      }
-    }
-
-    function applyUrlRoute(createIfMissing = false) {
-      const segments = window.location.pathname.split("/").filter(Boolean).map(decodeURIComponent);
-      if (segments.length === 0) return;
-
-      let idx = 0;
-      if (segments[0] === "en" || segments[0] === "lv") {
-        currentLang = segments[0];
-        localStorage.setItem("pylv_lang", currentLang);
-        idx = 1;
-      }
-
-      if (segments[idx] === "secret") {
-        isSecretMode = true;
-        triggerSecretView();
-        return;
-      }
-
-      if (segments[idx]) {
-        let reqFile = segments[idx];
-        if (!reqFile.endsWith(".py")) reqFile += ".py";
-        if (files[reqFile]) {
-          activeFile = reqFile;
-        } else if (createIfMissing) {
-          files[reqFile] = `# ${reqFile}\n`;
-          activeFile = reqFile;
-          saveLocal();
-        }
-      }
-    }
-
-    window.openSecretPage = function() {
-      isSecretMode = true;
-      syncUrlPath();
-      triggerSecretView();
-    };
-
-    function triggerSecretView() {
-      // Šeit vari definēt, kas notiek, kad atver /secret ceļu
-      clearConsole();
-      appendConsole("=== SLEPETAIS REŽĪMS ATVERTS (/secret) ===\n", "line-sys");
-      appendConsole("Šeit tu vari izveidot jebkādu papildu funkcionalitāti!\n", "line-in");
-      showToast("Atvērts /secret ceļš!");
-    }
-
-    window.addEventListener("popstate", () => {
-      isSecretMode = false;
-      applyUrlRoute(false);
-      updateTexts();
-      if (!isSecretMode && files[activeFile]) {
-        editor.setValue(files[activeFile]);
-        renderTabs();
-      }
-    });
-
-    window.toggleLanguage = function() {
-      currentLang = currentLang === "lv" ? "en" : "lv";
-      localStorage.setItem("pylv_lang", currentLang);
-      document.documentElement.lang = currentLang;
-      updateTexts();
-      syncUrlPath();
-      showToast(currentLang === "en" ? "Language switched to English" : "Valoda nomainīta uz latviešu");
-    };
-
-    function updateTexts() {
-      document.documentElement.lang = currentLang;
-      document.getElementById("py-dot").title = t("brandDot");
-      document.getElementById("btn-new-work").textContent = t("newWork");
-      document.getElementById("opt-examples").textContent = t("examples");
-      document.getElementById("opt-hello").textContent = t("exHello");
-      document.getElementById("opt-vars").textContent = t("exVars");
-      document.getElementById("opt-calc").textContent = t("exCalc");
-      document.getElementById("opt-guess").textContent = t("exGuess");
-      document.getElementById("opt-plot").textContent = t("exPlot");
-      document.getElementById("btn-pkgs").textContent = t("packages");
-      document.getElementById("account-btn").textContent = currentUser ? `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})` : t("account");
-      document.getElementById("run-btn-text").textContent = t("run");
-      document.getElementById("lang-btn").textContent = currentLang === "lv" ? "EN" : "LV";
-      document.getElementById("lang-btn").title = currentLang === "lv" ? "Switch to English" : "Pārslēgt uz latviešu";
-
-      document.getElementById("upload-label").textContent = t("upload");
-      document.getElementById("theme-label").textContent = t("theme");
-      document.getElementById("console-title").textContent = t("console");
-      document.getElementById("copy-label").textContent = t("copy");
-      document.getElementById("clear-label").textContent = t("clear");
-
-      document.getElementById("account-modal-title").textContent = t("accountTitle");
-      document.getElementById("auth-desc").textContent = t("accountDesc");
-      document.getElementById("auth-email").placeholder = t("emailPlaceholder");
-      document.getElementById("auth-pass").placeholder = t("passPlaceholder");
-      document.getElementById("btn-offline").textContent = t("onlyLocal");
-      document.getElementById("btn-register").textContent = t("register");
-      document.getElementById("btn-login").textContent = t("login");
-
-      if (currentUser) {
-        document.getElementById("logged-user-info").textContent = `${t("loggedIn")} ${currentUser.email}`;
-        document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
-      } else {
-        document.getElementById("status-sync").textContent = t("storageLocal");
-      }
-
-      document.getElementById("pkg-modal-title").textContent = t("pkgTitle");
-      document.getElementById("pkg-modal-desc").innerHTML = t("pkgDesc");
-      document.getElementById("pkg-install-btn").textContent = t("install");
-      document.getElementById("pkg-close-btn").textContent = t("close");
-      document.getElementById("modal-btn-new").textContent = t("newJobBtn");
-      document.getElementById("modal-btn-restore").textContent = t("restoreCloud");
-      document.getElementById("modal-btn-close").textContent = t("close");
-      document.getElementById("modal-btn-logout").textContent = t("logout");
-      document.getElementById("cmd-search").placeholder = t("cmdSearch");
-    }
-
-    // === Firebase Konfigurācija ===
-    const RTDB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app";
+  <script>
+    // ==========================================
+    // 1. FIREBASE SETUP
+    // ==========================================
     const firebaseConfig = {
-      apiKey: "AIzaSyCNqymxyT3pQuYSMDVReyPggyyKleovjdU",
-      authDomain: "chat-f5a23.firebaseapp.com",
-      databaseURL: RTDB_URL,
-      projectId: "chat-f5a23",
-      storageBucket: "chat-f5a23.firebasestorage.app",
-      messagingSenderId: "487664073035",
-      appId: "1:487664073035:web:6704b4ade873a43f2650ce",
-      measurementId: "G-NB9HVFRVRH"
+      databaseURL: "https://viss-d2f83-default-rtdb.europe-west1.firebasedatabase.app/"
     };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const rtdb = getDatabase(app, RTDB_URL);
+    const playerId = "p_" + Math.random().toString(36).substring(2, 10);
+    let myNickname = "Spēlētājs";
+    let myColor = "#3b82f6";
+    let gameStarted = false;
 
-    let currentUser = null;
-    let syncTimer = null;
+    // ==========================================
+    // 2. AUDIO SYNTHESIZER
+    // ==========================================
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
 
-    // === Failu / Darbu stāvoklis ===
-    const DEFAULT_FILES = {
-      "darbs_1.py": `# Komentāri un paskaidrojumi
-# Mainīgie - skaitļi un teksti
-skaitlis = 30
-teksts = "novembris"
-
-print(skaitlis)
-
-# Salikta izvade ar f-virkni (f-string)
-print(f"šodien ir {skaitlis}. {teksts}")
-
-# Vairāku argumentu izvade ar mazām atstarpēm
-print(1, 2, 3, 4, 5)
-
-# Speciālie simboli: \\n (jauna rinda) un \\t (tabulācija)
-print("1\\n2\\n3\\n4\\t5")
-print("1\\t2\\t3\\t4\\t5")
-`
-    };
-
-    let files = JSON.parse(localStorage.getItem("pylv_files") || "null") || { ...DEFAULT_FILES };
-    let activeFile = localStorage.getItem("pylv_active") || Object.keys(files)[0] || "darbs_1.py";
-    
-    // Nolasām URL ceļu pirms ielādes
-    applyUrlRoute(true);
-    if (!files[activeFile]) activeFile = Object.keys(files)[0];
-
-    // === CodeMirror inicializācija ===
-    const editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
-      mode: "python",
-      lineNumbers: true,
-      autoCloseBrackets: true,
-      matchBrackets: true,
-      styleActiveLine: true,
-      foldGutter: true,
-      gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"],
-      indentUnit: 4,
-      tabSize: 4,
-      indentWithTabs: false,
-      extraKeys: {
-        "Ctrl-Enter": () => runCode(),
-        "Cmd-Enter": () => runCode(),
-        "Ctrl-/": "toggleComment",
-        "Cmd-/": "toggleComment",
-        "Tab": (cm) => {
-          if (cm.somethingSelected()) cm.indentSelection("add");
-          else cm.replaceSelection("    ", "end");
-        }
+      if (type === 'break') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(165, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.11);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+        osc.start(now); osc.stop(now + 0.11);
+      } else if (type === 'place') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(360, now + 0.08);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+      } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.18);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now); osc.stop(now + 0.18);
       }
-    });
-
-    editor.setValue(files[activeFile] || "");
-
-    editor.on("change", () => {
-      files[activeFile] = editor.getValue();
-      saveLocal();
-      scheduleCloudSync();
-    });
-
-    editor.on("cursorActivity", () => {
-      const pos = editor.getCursor();
-      document.getElementById("status-cursor").textContent = currentLang === "en" ? `Line ${pos.line + 1}, Col ${pos.ch + 1}` : `Rinda ${pos.line + 1}, Kol ${pos.ch + 1}`;
-    });
-
-    // === UI un Cilnes ===
-    function renderTabs() {
-      const bar = document.getElementById("tabs-bar");
-      bar.innerHTML = "";
-      Object.keys(files).forEach(name => {
-        const tab = document.createElement("div");
-        tab.className = `tab ${name === activeFile ? "active" : ""}`;
-        tab.onclick = () => { isSecretMode = false; switchFile(name); };
-        tab.ondblclick = () => renameFile(name);
-        tab.title = currentLang === "en" ? "Click to open · Double-click to rename" : "Klikšķini, lai atvērtu · Dubultklikšķis, lai pārsauktu";
-
-        const label = document.createElement("span");
-        label.textContent = name;
-        tab.appendChild(label);
-
-        if (Object.keys(files).length > 1) {
-          const close = document.createElement("span");
-          close.className = "tab-close";
-          close.textContent = "×";
-          close.onclick = (e) => {
-            e.stopPropagation();
-            deleteFile(name);
-          };
-          tab.appendChild(close);
-        }
-        bar.appendChild(tab);
-      });
-      const countText = currentLang === "en" ? `${Object.keys(files).length} works` : `${Object.keys(files).length} darbi`;
-      document.getElementById("active-filename").textContent = `${activeFile} (${countText})`;
     }
 
-    window.switchFile = function(name) {
-      if (!files[name]) return;
-      isSecretMode = false;
-      activeFile = name;
-      localStorage.setItem("pylv_active", activeFile);
-      editor.setValue(files[activeFile]);
-      renderTabs();
-      syncUrlPath();
-    };
+    // ==========================================
+    // 3. HD PROCEDURAL TEXTURES & MATERIALS
+    // ==========================================
+    function createDetailedTexture(type) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const px = 4; // 16x16 pixel grid
 
-    window.createNewFile = function() {
-      let idx = Object.keys(files).length + 1;
-      let name = `darbs_${idx}.py`;
-      while (files[name]) { idx++; name = `darbs_${idx}.py`; }
-      const promptText = currentLang === "en" ? "New work / file name:" : "Jaunā darba / faila nosaukums:";
-      const custom = prompt(promptText, name);
-      if (!custom) return;
-      const cleanName = custom.endsWith(".py") ? custom : `${custom}.py`;
-      if (files[cleanName]) {
-        showToast(currentLang === "en" ? "A work with this name already exists!" : "Darbs ar šādu nosaukumu jau eksistē!");
-        return;
-      }
-      files[cleanName] = `# ${cleanName}\n`;
-      saveLocal();
-      scheduleCloudSync();
-      switchFile(cleanName);
-    };
+      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
 
-    window.renameFile = function(oldName) {
-      const promptText = currentLang === "en" ? "New work name:" : "Jaunais darba nosaukums:";
-      const next = prompt(promptText, oldName);
-      if (!next || next === oldName) return;
-      const cleanName = next.endsWith(".py") ? next : `${next}.py`;
-      if (files[cleanName]) {
-        showToast(currentLang === "en" ? "A work with this name already exists!" : "Darbs ar šādu nosaukumu jau eksistē!");
-        return;
-      }
-      files[cleanName] = files[oldName];
-      delete files[oldName];
-      if (activeFile === oldName) activeFile = cleanName;
-      saveLocal();
-      scheduleCloudSync();
-      renderTabs();
-      syncUrlPath();
-    };
-
-    window.deleteFile = function(name) {
-      if (Object.keys(files).length <= 1) return;
-      const confirmText = currentLang === "en" ? `Delete work "${name}"?` : `Dzēst darbu "${name}"?`;
-      if (!confirm(confirmText)) return;
-      delete files[name];
-      if (activeFile === name) activeFile = Object.keys(files)[0];
-      saveLocal();
-      scheduleCloudSync();
-      switchFile(activeFile);
-    };
-
-    function saveLocal() {
-      localStorage.setItem("pylv_files", JSON.stringify(files));
-    }
-
-    // === Firebase Authentication un Individuālais Mākonis ===
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      updateTexts();
-      if (user) {
-        closeModal("account-modal");
-        await syncFromFirebase(false);
-      } else {
-        document.getElementById("account-modal").classList.add("open");
-      }
-    });
-
-    window.renderModalWorksList = function() {
-      const list = document.getElementById("modal-works-list");
-      if (!list) return;
-      list.innerHTML = "";
-      Object.keys(files).forEach(name => {
-        const row = document.createElement("div");
-        row.className = `work-item ${name === activeFile && !isSecretMode ? "active-work" : ""}`;
-        row.innerHTML = `
-          <span style="cursor:pointer; flex:1;" onclick="switchFile('${name}'); closeModal('account-modal');">${name}</span>
-          <div style="display:flex; gap:6px;">
-            <button class="icon-btn" style="padding:2px 6px;" onclick="renameFile('${name}'); renderModalWorksList();">${currentLang === "en" ? "Rename" : "Pārsaukt"}</button>
-            ${Object.keys(files).length > 1 ? `<button class="icon-btn" style="padding:2px 6px; color:var(--red);" onclick="deleteFile('${name}'); renderModalWorksList();">${currentLang === "en" ? "Delete" : "Dzēst"}</button>` : ""}
-          </div>
-        `;
-        list.appendChild(row);
-      });
-    };
-
-    window.openAccountModal = function() {
-      updateTexts();
-      document.getElementById("auth-error").style.display = "none";
-      document.getElementById("account-modal").classList.add("open");
-      document.getElementById("auth-form-container").style.display = currentUser ? "none" : "block";
-      document.getElementById("auth-logged-in").style.display = currentUser ? "block" : "none";
-    };
-
-    window.continueOffline = function() {
-      closeModal("account-modal");
-      showToast(currentLang === "en" ? "Continuing in local mode" : "Turpini darbu lokālajā režīmā");
-    };
-
-    window.handleFirebaseLogin = async function() {
-      const email = document.getElementById("auth-email").value.trim();
-      const pass = document.getElementById("auth-pass").value;
-      const errBox = document.getElementById("auth-error");
-      errBox.style.display = "none";
-      if (!email || !pass) return;
-      try {
-        await signInWithEmailAndPassword(auth, email, pass);
-        showToast(currentLang === "en" ? "Successfully signed in to your cloud!" : "Veiksmīgi pieslēdzies savam mākonim!");
-      } catch (e) {
-        errBox.textContent = (currentLang === "en" ? "Sign in error: " : "Kļūda pieslēdzoties: ") + e.message;
-        errBox.style.display = "block";
-      }
-    };
-
-    window.handleFirebaseRegister = async function() {
-      const email = document.getElementById("auth-email").value.trim();
-      const pass = document.getElementById("auth-pass").value;
-      const errBox = document.getElementById("auth-error");
-      errBox.style.display = "none";
-      if (!email || pass.length < 6) {
-        errBox.textContent = currentLang === "en" ? "Enter a valid email and password (at least 6 characters)." : "Ievadi derīgu e-pastu un paroli (vismaz 6 simboli).";
-        errBox.style.display = "block";
-        return;
-      }
-      try {
-        await createUserWithEmailAndPassword(auth, email, pass);
-        showToast(currentLang === "en" ? "Account created! Your private cloud is ready." : "Konts izveidots! Tavs privātais mākonis ir gatavs.");
-      } catch (e) {
-        errBox.textContent = (currentLang === "en" ? "Registration error: " : "Kļūda reģistrējoties: ") + e.message;
-        errBox.style.display = "block";
-      }
-    };
-
-    window.handleFirebaseLogout = async function() {
-      await signOut(auth);
-      showToast(currentLang === "en" ? "Signed out" : "Izrakstījies no konta");
-    };
-
-    window.syncFromFirebase = async function(forceOverwrite = false) {
-      if (!currentUser) return;
-      document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Loading..." : "Mākonis: Ielādē...";
-      try {
-        const snap = await get(ref(rtdb, `users/${currentUser.uid}/py_files`));
-        if (snap.exists()) {
-          const cloudFiles = snap.val();
-          const isDefaultOnly = Object.keys(files).length === 1 && files["darbs_1.py"] === DEFAULT_FILES["darbs_1.py"];
-          if (forceOverwrite || isDefaultOnly) {
-            files = cloudFiles;
-            saveLocal();
-            applyUrlRoute(false);
-            if (!isSecretMode) {
-              if (!files[activeFile]) activeFile = Object.keys(files)[0];
-              switchFile(activeFile);
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          let color = '#888';
+          if (type === 'grass_top') {
+            const g = rand(155, 215);
+            color = `rgb(${rand(45, 75)}, ${g}, ${rand(35, 65)})`;
+          } else if (type === 'grass_side') {
+            if (y < 3 || (y === 3 && Math.random() > 0.4)) {
+              const g = rand(155, 210);
+              color = `rgb(${rand(45, 75)}, ${g}, ${rand(35, 65)})`;
+            } else {
+              const r = rand(100, 138);
+              color = `rgb(${r}, ${Math.floor(r * 0.62)}, ${Math.floor(r * 0.35)})`;
             }
-            updateTexts();
-            showToast(currentLang === "en" ? `Loaded ${Object.keys(files).length} works from cloud!` : `Ielādēti ${Object.keys(files).length} darbi no tava mākoņa!`);
-          } else {
-            files = { ...cloudFiles, ...files };
-            saveLocal();
-            renderTabs();
-            await pushToFirebase();
+          } else if (type === 'dirt') {
+            const r = rand(100, 142);
+            color = `rgb(${r}, ${Math.floor(r * 0.62)}, ${Math.floor(r * 0.35)})`;
+          } else if (type === 'stone') {
+            const v = rand(100, 150);
+            color = `rgb(${v}, ${v}, ${v + 4})`;
+          } else if (type === 'wood') {
+            const stripe = (x % 3 === 0) ? -20 : 0;
+            const r = rand(90, 118) + stripe;
+            color = `rgb(${r}, ${Math.floor(r * 0.58)}, ${Math.floor(r * 0.25)})`;
+          } else if (type === 'planks') {
+            const plankRow = (y % 4 === 0) ? -28 : 0;
+            const r = rand(160, 198) + plankRow;
+            color = `rgb(${r}, ${Math.floor(r * 0.66)}, ${Math.floor(r * 0.3)})`;
+          } else if (type === 'leaves') {
+            const g = rand(110, 170);
+            color = `rgb(${rand(20, 45)}, ${g}, ${rand(25, 50)})`;
+          } else if (type === 'sand') {
+            const v = rand(210, 242);
+            color = `rgb(${v}, ${v - 12}, ${v - 60})`;
+          } else if (type === 'glass') {
+            if (x === 0 || x === 15 || y === 0 || y === 15 || (x + y === 6) || (x + y === 7)) {
+              color = 'rgba(240, 249, 255, 0.95)';
+            } else {
+              color = 'rgba(186, 230, 253, 0.22)';
+            }
           }
-        } else {
-          await pushToFirebase();
+          ctx.fillStyle = color;
+          ctx.fillRect(x * px, y * px, px, px);
         }
-        document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
-      } catch (e) {
-        document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Load error" : "Mākonis: Kļūda ielādējot";
       }
+
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(0, 0, 64, 64);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      return tex;
+    }
+
+    const texGrassTop  = createDetailedTexture('grass_top');
+    const texGrassSide = createDetailedTexture('grass_side');
+    const texDirt      = createDetailedTexture('dirt');
+    const texStone     = createDetailedTexture('stone');
+    const texWood      = createDetailedTexture('wood');
+    const texPlanks    = createDetailedTexture('planks');
+    const texLeaves    = createDetailedTexture('leaves');
+    const texSand      = createDetailedTexture('sand');
+    const texGlass     = createDetailedTexture('glass');
+
+    const ITEMS = {
+      grass:   { name: 'Zāle',    isBlock: true, color: '#4ade80' },
+      dirt:    { name: 'Zeme',    isBlock: true, color: '#854d0e' },
+      stone:   { name: 'Akmens',  isBlock: true, color: '#94a3b8' },
+      sand:    { name: 'Smiltis', isBlock: true, color: '#fde047' },
+      wood:    { name: 'Koks',    isBlock: true, color: '#78350f' },
+      planks:  { name: 'Dēļi',    isBlock: true, color: '#d97706' },
+      leaves:  { name: 'Lapas',   isBlock: true, color: '#16a34a' },
+      glass:   { name: 'Stikls',  isBlock: true, color: '#bae6fd' },
+      sword:   { name: 'Zobens',  isBlock: false, damage: 5, color: '#38bdf8' },
+      pickaxe: { name: 'Cērte',   isBlock: false, mineFast: true, color: '#facc15' }
     };
 
-    function scheduleCloudSync() {
-      if (!currentUser) return;
-      document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Saving..." : "Mākonis: Saglabā...";
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(pushToFirebase, 900);
+    const materials = {
+      grass: [
+        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ map: texGrassTop,  roughness: 0.8 }),
+        new THREE.MeshStandardMaterial({ map: texDirt,      roughness: 0.9 }),
+        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 })
+      ],
+      dirt:   new THREE.MeshStandardMaterial({ map: texDirt,   roughness: 0.9 }),
+      stone:  new THREE.MeshStandardMaterial({ map: texStone,  roughness: 0.75 }),
+      sand:   new THREE.MeshStandardMaterial({ map: texSand,   roughness: 0.85 }),
+      wood:   new THREE.MeshStandardMaterial({ map: texWood,   roughness: 0.8 }),
+      planks: new THREE.MeshStandardMaterial({ map: texPlanks, roughness: 0.75 }),
+      leaves: new THREE.MeshStandardMaterial({ map: texLeaves, roughness: 0.85 }),
+      glass:  new THREE.MeshStandardMaterial({ map: texGlass,  transparent: true, opacity: 0.75, roughness: 0.1 })
+    };
+
+    // ==========================================
+    // 4. INVENTORY & CRAFTING SYSTEM
+    // ==========================================
+    const hotbar = [
+      { id: 'sword', count: 1 },
+      { id: 'pickaxe', count: 1 },
+      { id: 'grass', count: 32 },
+      { id: 'stone', count: 32 },
+      { id: 'wood', count: 16 },
+      { id: 'planks', count: 16 },
+      { id: 'sand', count: 16 },
+      { id: 'glass', count: 16 },
+      null
+    ];
+    let selectedSlot = 0;
+
+    const RECIPES = [
+      { out: 'planks', outCount: 4, req: { wood: 1 }, label: '4x Koka dēļi (Nepieciešams: 1 Koks)' },
+      { out: 'sword', outCount: 1, req: { planks: 2 }, label: '1x Koka zobens [PvP +5 dmg] (Nepieciešams: 2 Dēļi)' },
+      { out: 'pickaxe', outCount: 1, req: { planks: 3 }, label: '1x Cērte (Nepieciešams: 3 Dēļi)' },
+      { out: 'glass', outCount: 4, req: { sand: 2 }, label: '4x Stikls (Nepieciešams: 2 Smiltis)' }
+    ];
+
+    function getItemCount(id) {
+      return hotbar.reduce((sum, slot) => (slot && slot.id === id ? sum + slot.count : sum), 0);
     }
 
-    async function pushToFirebase() {
-      if (!currentUser) return;
-      try {
-        await set(ref(rtdb, `users/${currentUser.uid}/py_files`), files);
-        document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
-        document.getElementById("account-btn").innerHTML = `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})`;
-      } catch (e) {
-        document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Save error" : "Mākonis: Kļūda saglabājot";
-      }
-    }
-
-    // === Pyodide Python Izpilde ===
-    let pyodide = null;
-    let inputResolve = null;
-    let inputHistory = [];
-    let historyIdx = -1;
-
-    async function initPython() {
-      try {
-        pyodide = await loadPyodide();
-        document.getElementById("py-dot").classList.add("ready");
-        document.getElementById("status-py").textContent = t("readyPy");
-        document.getElementById("run-btn").disabled = false;
-        if (!isSecretMode) {
-          clearConsole();
-          appendConsole((currentLang === "en" ? "Python 3.11 ready. Press Ctrl+Enter to run.\n" : "Python 3.11 gatavs darbam. Nospied Ctrl+Enter, lai palaistu.\n"), "line-sys");
+    function addItem(id, count = 1) {
+      for (let i = 0; i < hotbar.length; i++) {
+        if (hotbar[i] && hotbar[i].id === id) {
+          hotbar[i].count += count;
+          renderHotbar();
+          updateHandItem();
+          return true;
         }
-      } catch (err) {
-        appendConsole((currentLang === "en" ? "Failed to load Python engine: " : "Neizdevās ielādēt Python dzinēju: ") + err.message, "line-err");
       }
+      for (let i = 0; i < hotbar.length; i++) {
+        if (!hotbar[i]) {
+          hotbar[i] = { id, count };
+          renderHotbar();
+          updateHandItem();
+          return true;
+        }
+      }
+      return false;
     }
 
-    function appendConsole(text, className = "") {
-      const out = document.getElementById("console-output");
-      const span = document.createElement("span");
-      if (className) span.className = className;
-
-      if (className === "line-err") {
-        const escaped = text.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
-        span.innerHTML = escaped.replace(/File "([^"]+)", line (\d+)/g, (match, file, line) => {
-          return `<span class="err-link" onclick="jumpToError('${file}', ${line})">${match}</span>`;
-        });
-      } else {
-        span.textContent = text;
+    function removeItem(id, count = 1) {
+      for (let i = 0; i < hotbar.length; i++) {
+        if (hotbar[i] && hotbar[i].id === id) {
+          hotbar[i].count -= count;
+          if (hotbar[i].count <= 0) hotbar[i] = null;
+          renderHotbar();
+          updateHandItem();
+          return true;
+        }
       }
-
-      out.appendChild(span);
-      out.scrollTop = out.scrollHeight;
+      return false;
     }
 
-    window.jumpToError = function(file, line) {
-      if (files[file]) switchFile(file);
-      const lineIdx = Math.max(0, line - 1);
-      editor.focus();
-      editor.setCursor({ line: lineIdx, ch: 0 });
-    };
-
-    window.clearConsole = function() {
-      document.getElementById("console-output").innerHTML = "";
-    };
-
-    window.copyConsole = function() {
-      const text = document.getElementById("console-output").innerText;
-      navigator.clipboard.writeText(text);
-      showToast(currentLang === "en" ? "Console content copied!" : "Konsoles saturs nokopēts!");
-    };
-
-    window.requestPyInput = function(promptText) {
-      return new Promise((resolve) => {
-        if (promptText) appendConsole(promptText);
-        const row = document.getElementById("input-row");
-        const field = document.getElementById("input-field");
-        row.classList.add("active");
-        field.value = "";
-        field.focus();
-        inputResolve = resolve;
+    function renderHotbar() {
+      const el = document.getElementById('hotbar');
+      el.innerHTML = '';
+      hotbar.forEach((slot, idx) => {
+        const div = document.createElement('div');
+        div.className = 'slot' + (idx === selectedSlot ? ' active' : '');
+        div.innerHTML = `<span class="slot-key">${idx + 1}</span>`;
+        if (slot) {
+          const item = ITEMS[slot.id];
+          div.innerHTML += `
+            <div class="slot-icon" style="background:${item.color}"></div>
+            <span style="font-size:9px;margin-top:2px;">${item.name}</span>
+            ${slot.count > 1 ? `<span class="slot-count">${slot.count}</span>` : ''}
+          `;
+        }
+        el.appendChild(div);
       });
-    };
+    }
 
-    document.getElementById("input-field").addEventListener("keydown", (e) => {
-      const field = e.target;
-      if (e.key === "Enter" && inputResolve) {
-        const val = field.value;
-        inputHistory.push(val);
-        historyIdx = inputHistory.length;
-        document.getElementById("input-row").classList.remove("active");
-        appendConsole(val + "\n", "line-in");
-        const res = inputResolve;
-        inputResolve = null;
-        res(val);
-      } else if (e.key === "ArrowUp") {
-        if (historyIdx > 0) { historyIdx--; field.value = inputHistory[historyIdx]; }
-      } else if (e.key === "ArrowDown") {
-        if (historyIdx < inputHistory.length - 1) { historyIdx++; field.value = inputHistory[historyIdx]; }
-        else { historyIdx = inputHistory.length; field.value = ""; }
-      }
-    });
-
-    window.runCode = async function() {
-      if (!pyodide) return;
-      const runBtn = document.getElementById("run-btn");
-      const dot = document.getElementById("py-dot");
-      runBtn.disabled = true;
-      dot.className = "brand-dot busy";
-      clearConsole();
-
-      const startTime = performance.now();
-
-      try {
-        for (const [fname, content] of Object.entries(files)) {
-          pyodide.FS.writeFile(fname, content);
-        }
-
-        pyodide.setStdout({ batched: (msg) => appendConsole(msg + "\n") });
-        pyodide.setStderr({ batched: (msg) => appendConsole(msg + "\n", "line-err") });
-
-        await pyodide.runPythonAsync(`
-import builtins, js, base64, io
-async def _async_input(prompt=""):
-    return await js.requestPyInput(str(prompt))
-builtins.input = _async_input
-
-try:
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    def _custom_show():
-        buf = io.BytesIO()
-        plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
-        buf.seek(0)
-        img_b64 = base64.b64encode(buf.read()).decode('utf-8')
-        js.renderPlot(img_b64)
-        plt.clf()
-    plt.show = _custom_show
-except ImportError:
-    pass
-`);
-
-        let codeToRun = files[activeFile].replace(/\binput\s*\(/g, "await input(");
-        await pyodide.runPythonAsync(codeToRun, { filename: activeFile });
-
-        const elapsed = Math.round(performance.now() - startTime);
-        document.getElementById("status-time").textContent = currentLang === "en" ? `Executed: ${elapsed} ms` : `Izpildīts: ${elapsed} ms`;
-      } catch (err) {
-        appendConsole("\n" + err.message + "\n", "line-err");
-      } finally {
-        runBtn.disabled = false;
-        dot.className = "brand-dot ready";
-        document.getElementById("input-row").classList.remove("active");
-      }
-    };
-
-    window.renderPlot = function(b64) {
-      const out = document.getElementById("console-output");
-      const img = document.createElement("img");
-      img.className = "plot-img";
-      img.src = "data:image/png;base64," + b64;
-      out.appendChild(img);
-      out.scrollTop = out.scrollHeight;
-    };
-
-    // === Pakotnes ===
-    window.openPkgModal = function() {
-      document.getElementById("pkg-modal").classList.add("open");
-      setTimeout(() => document.getElementById("pkg-input").focus(), 50);
-    };
-
-    window.installPackage = async function() {
-      const pkg = document.getElementById("pkg-input").value.trim();
-      if (!pkg || !pyodide) return;
-      const btn = document.getElementById("pkg-install-btn");
-      btn.disabled = true;
-      btn.textContent = currentLang === "en" ? "Installing..." : "Instalē...";
-      appendConsole((currentLang === "en" ? `Installing package '${pkg}'...\n` : `Instalē pakotni '${pkg}'...\n`), "line-sys");
-      try {
-        await pyodide.loadPackage("micropip");
-        const micropip = pyodide.pyimport("micropip");
-        await micropip.install(pkg);
-        appendConsole((currentLang === "en" ? `Package '${pkg}' installed successfully!\n` : `Pakotne '${pkg}' veiksmīgi uzinstalēta!\n`), "line-sys");
-        showToast(currentLang === "en" ? `${pkg} installed!` : `${pkg} uzinstalēts!`);
-        closeModal("pkg-modal");
-      } catch (e) {
-        appendConsole((currentLang === "en" ? `Error installing '${pkg}': ` : `Kļūda instalējot '${pkg}': `) + e.message + "\n", "line-err");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = t("install");
-      }
-    };
-
-    // === Piemēri un Failu Rīki ===
-    const EXAMPLES = {
-      hello: `# Sveika, pasaule!\nvards = "Python"\nprint(f"Sveika, {vards} pasaule!")\n`,
-      variables: `# Komentāri un mainīgie\nskaitlis = 30\nteksts = "novembris"\nprint(skaitlis)\nprint(f"šodien ir {skaitlis}. {teksts}")\nprint(1, 2, 3, 4, 5)\nprint("1\\n2\\n3\\n4\\t5")\nprint("1\\t2\\t3\\t4\\t5")\n`,
-      calc: `# Vienkāršs kalkulators\na = float(input("Ievadi pirmo skaitli: "))\nb = float(input("Ievadi otro skaitli: "))\nprint(f"Summa: {a + b}")\nprint(f"Reizinājums: {a * b}")\n`,
-      guess: `import random\nslepenais = random.randint(1, 10)\nminejums = int(input("Uzmini skaitli no 1 līdz 10: "))\nif minejums == slepenais:\n    print("Apsveicu! Uzminēji!")\nelse:\n    print(f"Neuzminēji, pareizais skaitlis bija {slepenais}.")\n`,
-      plot: `# Vispirms instalē 'matplotlib' un 'numpy' sadaļā Pakotnes!\nimport numpy as np\nimport matplotlib.pyplot as plt\n\nx = np.linspace(0, 2 * np.pi, 100)\ny = np.sin(x)\n\nplt.plot(x, y, label="sin(x)", color="#3b82f6")\nplt.title("Sinusoīdas grafiks")\nplt.grid(True)\nplt.legend()\nplt.show()\n`
-    };
-
-    window.loadExample = function(key) {
-      if (!key || !EXAMPLES[key]) return;
-      editor.setValue(EXAMPLES[key]);
-      document.getElementById("examples-select").value = "";
-    };
-
-    window.handleFileUpload = function(event) {
-      const uploaded = Array.from(event.target.files || []);
-      uploaded.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const fname = file.name.endsWith(".py") ? file.name : `${file.name}.py`;
-          files[fname] = e.target.result;
-          saveLocal();
-          scheduleCloudSync();
-          switchFile(fname);
-          showToast(currentLang === "en" ? `Loaded: ${fname}` : `Ielādēts: ${fname}`);
+    function renderCrafting() {
+      const list = document.getElementById('recipes-list');
+      list.innerHTML = '';
+      RECIPES.forEach(rec => {
+        const canCraft = Object.entries(rec.req).every(([id, amt]) => getItemCount(id) >= amt);
+        const div = document.createElement('div');
+        div.className = 'recipe';
+        div.innerHTML = `
+          <div class="recipe-info"><b>${ITEMS[rec.out].name}</b><span>${rec.label}</span></div>
+          <button class="craft-btn" ${canCraft ? '' : 'disabled'}>Izgatavot</button>
+        `;
+        div.querySelector('button').onclick = () => {
+          for (const [id, amt] of Object.entries(rec.req)) removeItem(id, amt);
+          addItem(rec.out, rec.outCount);
+          playSound('place');
+          renderCrafting();
         };
-        reader.readAsText(file);
-      });
-      event.target.value = "";
-    };
-
-    window.downloadActiveFile = function() {
-      const blob = new Blob([files[activeFile]], { type: "text/x-python" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = activeFile;
-      a.click();
-    };
-
-    window.downloadZip = async function() {
-      const zip = new JSZip();
-      Object.entries(files).forEach(([name, content]) => zip.file(name, content));
-      const blob = await zip.generateAsync({ type: "blob" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "pylv_visi_darbi.zip";
-      a.click();
-    };
-
-    window.toggleTheme = function() {
-      const html = document.documentElement;
-      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      html.setAttribute("data-theme", next);
-      localStorage.setItem("pylv_theme", next);
-    };
-
-    window.toggleZen = function() {
-      document.body.classList.toggle("zen");
-      editor.refresh();
-    };
-
-    // === Komandu palete ===
-    function getCommands() {
-      const base = [
-        { label: currentLang === "en" ? "Run code" : "Palaist kodu", key: "Ctrl+Enter", action: () => runCode() },
-        { label: currentLang === "en" ? "New work / file" : "Jauns darbs / fails", key: "+ Darbs", action: () => createNewFile() },
-        { label: currentLang === "en" ? "My cloud account & works" : "Mans mākoņa konts un darbi", key: "👤", action: () => openAccountModal() },
-        { label: currentLang === "en" ? "Install packages (micropip)" : "Instalēt pakotnes (micropip)", key: "📦", action: () => openPkgModal() },
-        { label: currentLang === "en" ? "Download active file (.py)" : "Lejupielādēt aktīvo failu (.py)", key: ".PY", action: () => downloadActiveFile() },
-        { label: currentLang === "en" ? "Download all works (.zip)" : "Lejupielādēt visus darbus (.zip)", key: "ZIP", action: () => downloadZip() },
-        { label: currentLang === "en" ? "Toggle light / dark theme" : "Mainīt gaišo / tumšo tēmu", key: "Tēma", action: () => toggleTheme() },
-        { label: currentLang === "en" ? "Zen mode (hide bars)" : "Zen režīms (paslēpt joslas)", key: "Alt+Z", action: () => toggleZen() },
-        { label: currentLang === "en" ? "Clear console" : "Notīrīt konsoli", key: "Clear", action: () => clearConsole() }
-      ];
-      const fileCmds = Object.keys(files).map(name => ({
-        label: (currentLang === "en" ? `Open work: ${name}` : `Atvērt darbu: ${name}`),
-        key: name === activeFile && !isSecretMode ? (currentLang === "en" ? "Active" : "Aktīvs") : (currentLang === "en" ? "File" : "Fails"),
-        action: () => switchFile(name)
-      }));
-      return [...base, ...fileCmds];
-    }
-
-    window.openCmdPalette = function() {
-      document.getElementById("cmd-modal").classList.add("open");
-      const input = document.getElementById("cmd-search");
-      input.value = "";
-      filterCommands();
-      setTimeout(() => input.focus(), 50);
-    };
-
-    window.filterCommands = function() {
-      const q = document.getElementById("cmd-search").value.toLowerCase();
-      const list = document.getElementById("cmd-list");
-      list.innerHTML = "";
-      getCommands().filter(c => c.label.toLowerCase().includes(q)).forEach(c => {
-        const div = document.createElement("div");
-        div.className = "cmd-item";
-        div.innerHTML = `<span>${c.label}</span><span class="cmd-key">${c.key}</span>`;
-        div.onclick = () => { closeModal("cmd-modal"); c.action(); };
         list.appendChild(div);
       });
-    };
-
-    window.closeModal = function(id) {
-      document.getElementById(id).classList.remove("open");
-    };
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2600);
     }
 
-    // === Ekrāna dalītāja vilkšana ===
-    const resizer = document.getElementById("resizer");
-    const editorPane = document.getElementById("editor-pane");
-    let isDragging = false;
+    // ==========================================
+    // 5. HEALTH, HUNGER & PVP LOGIC
+    // ==========================================
+    let health = 20;
+    let hunger = 20;
 
-    resizer.addEventListener("mousedown", () => {
-      isDragging = true;
-      resizer.classList.add("dragging");
+    function updateStatusBars() {
+      const hb = document.getElementById('health-bar');
+      const hub = document.getElementById('hunger-bar');
+      hb.innerHTML = '';
+      hub.innerHTML = '';
+      for (let i = 0; i < 10; i++) {
+        hb.innerHTML += `<span>${health >= (i + 1) * 2 ? '❤️' : (health === i * 2 + 1 ? '💔' : '🖤')}</span>`;
+        hub.innerHTML += `<span>${hunger >= (i + 1) * 2 ? '🍖' : '🦴'}</span>`;
+      }
+    }
+
+    function takeDamage(amount, attackerName = "Pasaule") {
+      health = Math.max(0, health - amount);
+      updateStatusBars();
+      playSound('hit');
+      const flash = document.getElementById('damage-flash');
+      flash.style.opacity = '1';
+      setTimeout(() => flash.style.opacity = '0', 180);
+
+      if (health <= 0) {
+        addChatMessage(`💀 ${myNickname} nomira (${attackerName})!`);
+        health = 20;
+        hunger = 20;
+        updateStatusBars();
+        playerPos.set(0.5, 22, 0.5);
+        velocity.set(0, 0, 0);
+      }
+    }
+
+    // ==========================================
+    // 6. THREE.JS SCENE, SHADER ATMOSPHERE & ADVANCED GRAPHICS
+    // ==========================================
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xbfe3ff, 0.014);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1000);
+    camera.rotation.order = 'YXZ';
+    scene.add(camera);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game-canvas'), antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x445533, 0.6);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff2d0, 1.0);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(sunLight.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
+    sunLight.shadow.camera.updateProjectionMatrix();
+    sunLight.shadow.bias = -0.0006;
+    sunLight.shadow.normalBias = 0.03;
+    scene.add(sunLight, sunLight.target);
+
+    // Procedural Sky Shader & Celestial Bodies
+    const skyU = { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() } };
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(500, 24, 12),
+      new THREE.ShaderMaterial({
+        uniforms: skyU,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform vec3 top, bot; varying float h; void main(){ gl_FragColor = vec4(mix(bot, top, clamp(pow(max(h, 0.0), 0.55), 0.0, 1.0)), 1.0); }'
+      })
+    );
+    sky.renderOrder = -3;
+    sky.frustumCulled = false;
+    scene.add(sky);
+
+    const createOrb = (color, size) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12), new THREE.MeshBasicMaterial({ color, fog: false }));
+      m.renderOrder = -2;
+      m.frustumCulled = false;
+      scene.add(m);
+      return m;
+    };
+    const sunMesh = createOrb(0xfff2b0, 22);
+    const moonMesh = createOrb(0xdde6ff, 14);
+
+    const sp = new Float32Array(900);
+    for (let i = 0; i < 300; i++) {
+      const a = Math.random() * 6.283, b = Math.acos(Math.random() * 2 - 1);
+      sp.set([450 * Math.sin(b) * Math.cos(a), Math.abs(450 * Math.cos(b)), 450 * Math.sin(b) * Math.sin(a)], i * 3);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }));
+    stars.frustumCulled = false;
+    scene.add(stars);
+
+    const cDay = [new THREE.Color(0x4a90e2), new THREE.Color(0xbfe3ff)];
+    const cDusk = [new THREE.Color(0x3a3a7a), new THREE.Color(0xff9a5a)];
+    const cNight = [new THREE.Color(0x03050f), new THREE.Color(0x0b1228)];
+    const smoothStep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    let worldT = 0;
+    const DAY_LENGTH = 360;
+
+    function updateSky(dt) {
+      worldT += dt;
+      const a = (worldT % DAY_LENGTH) / DAY_LENGTH * Math.PI * 2 + 0.5;
+      const sa = Math.sin(a);
+      const dir = new THREE.Vector3(Math.cos(a), sa, 0.3).normalize();
+      const df = smoothStep(-0.1, 0.25, sa);
+      const dusk = Math.max(0, 1 - Math.abs(sa) / 0.28);
+
+      skyU.top.value.copy(cNight[0]).lerp(cDay[0], df).lerp(cDusk[0], dusk * 0.6);
+      skyU.bot.value.copy(cNight[1]).lerp(cDay[1], df).lerp(cDusk[1], dusk * 0.75);
+      scene.fog.color.copy(skyU.bot.value);
+      hemiLight.color.copy(skyU.top.value).lerp(new THREE.Color(0xffffff), 0.5);
+      hemiLight.intensity = 0.22 + 0.5 * df;
+
+      const L = sa >= 0 ? dir : dir.clone().negate();
+      sunLight.color.set(sa >= 0 ? 0xfff0d0 : 0x8fa8ff).lerp(new THREE.Color(0xff9a50), dusk * 0.5);
+      sunLight.intensity = 0.15 + Math.abs(sa) * 0.2 + 0.95 * df * Math.min(1, Math.abs(sa) * 4);
+      sunLight.target.position.copy(playerPos);
+      sunLight.position.copy(playerPos).addScaledVector(L, 70);
+
+      sunMesh.position.copy(camera.position).addScaledVector(dir, 420);
+      moonMesh.position.copy(camera.position).addScaledVector(dir, -420);
+      sky.position.copy(camera.position);
+      stars.position.copy(camera.position);
+      stars.material.opacity = 1 - df;
+
+      const timeLabel = sa >= 0 ? 'Diena' : 'Nakts';
+      const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
+      const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
+      document.getElementById('chunk-info').innerText = `Čunks: ${pcx}, ${pcz} | ${timeLabel}`;
+    }
+
+    // First person hand
+    const handGroup = new THREE.Group();
+    handGroup.position.set(0.38, -0.32, -0.55);
+    camera.add(handGroup);
+    let handSwing = 0;
+
+    function updateHandItem() {
+      while (handGroup.children.length > 0) handGroup.remove(handGroup.children[0]);
+      const slot = hotbar[selectedSlot];
+      if (!slot) {
+        const arm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, 0.14, 0.45),
+          new THREE.MeshStandardMaterial({ color: 0xfdba74 })
+        );
+        arm.rotation.set(0.2, -0.2, 0);
+        handGroup.add(arm);
+      } else if (ITEMS[slot.id].isBlock) {
+        const blockMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.24, 0.24),
+          materials[slot.id]
+        );
+        blockMesh.rotation.set(0.2, 0.6, 0);
+        handGroup.add(blockMesh);
+      } else {
+        const toolMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.38, 0.06),
+          new THREE.MeshStandardMaterial({ color: ITEMS[slot.id].color })
+        );
+        toolMesh.rotation.set(-0.35, 0.2, 0.2);
+        handGroup.add(toolMesh);
+      }
+    }
+
+    const highlightBox = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.012, 1.012, 1.012)),
+      new THREE.LineBasicMaterial({ color: 0x000000 })
+    );
+    highlightBox.visible = false;
+    scene.add(highlightBox);
+
+    // Particle System
+    const MP = 700, pp = new Float32Array(MP * 3).fill(-999), pc = new Float32Array(MP * 3), pv = new Float32Array(MP * 3), pl = new Float32Array(MP); let pi = 0;
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pp, 3).setUsage(THREE.DynamicDrawUsage));
+    pg.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+    const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.13, vertexColors: true }));
+    pts.frustumCulled = false;
+    scene.add(pts);
+
+    function emitParticles(x, y, z, colHex, n, spd) {
+      const c = new THREE.Color(colHex);
+      for (let k = 0; k < n; k++) {
+        const i = pi++ % MP, r = Math.random;
+        pp.set([x + (r() - 0.5) * 0.8, y + (r() - 0.5) * 0.8, z + (r() - 0.5) * 0.8], i * 3);
+        pv.set([(r() - 0.5) * spd, r() * spd, (r() - 0.5) * spd], i * 3);
+        pc.set([c.r * (0.7 + r() * 0.5), c.g * (0.7 + r() * 0.5), c.b * (0.7 + r() * 0.5)], i * 3);
+        pl[i] = 0.5 + r() * 0.7;
+      }
+      pg.attributes.color.needsUpdate = true;
+    }
+    const puff = n => emitParticles(playerPos.x, playerPos.y + 0.1, playerPos.z, 0xcfc8b8, n * 6, 2.5);
+
+    function updParticles(dt) {
+      for (let i = 0; i < MP; i++) {
+        if (pl[i] > 0) {
+          pl[i] -= dt;
+          pv[i * 3 + 1] -= 18 * dt;
+          pp[i * 3] += pv[i * 3] * dt;
+          pp[i * 3 + 1] += pv[i * 3 + 1] * dt;
+          pp[i * 3 + 2] += pv[i * 3 + 2] * dt;
+        } else {
+          pp[i * 3 + 1] = -999;
+        }
+      }
+      pg.attributes.position.needsUpdate = true;
+    }
+
+    // ==========================================
+    // 7. INFINITE CHUNK WORLD GENERATION
+    // ==========================================
+    const CHUNK_SIZE = 12;
+    const RENDER_DISTANCE = 3;
+    const loadedChunks = new Map();
+    const worldBlocks = new Map();
+    const modifiedBlocks = {};
+    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+    function pseudoNoise(x, z) {
+      const n1 = Math.sin(x * 0.07) * Math.cos(z * 0.07) * 5;
+      const n2 = Math.sin(x * 0.16 + z * 0.14) * 2.5;
+      return Math.floor(n1 + n2 + 8);
+    }
+
+    function createBlockMesh(x, y, z, type, parentGroup) {
+      const key = `${x},${y},${z}`;
+      if (worldBlocks.has(key)) return;
+      const mat = materials[type];
+      const mesh = new THREE.Mesh(boxGeo, mat);
+      mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+      mesh.castShadow = (type !== 'glass');
+      mesh.receiveShadow = true;
+      mesh.userData = { bx: x, by: y, bz: z, type };
+      parentGroup.add(mesh);
+      worldBlocks.set(key, { type, mesh });
+    }
+
+    function removeBlockAt(x, y, z) {
+      const key = `${x},${y},${z}`;
+      const entry = worldBlocks.get(key);
+      if (entry) {
+        if (entry.mesh.parent) entry.mesh.parent.remove(entry.mesh);
+        worldBlocks.delete(key);
+      }
+    }
+
+    function generateChunk(cx, cz) {
+      const chunkKey = `${cx},${cz}`;
+      if (loadedChunks.has(chunkKey)) return;
+
+      const group = new THREE.Group();
+      scene.add(group);
+      loadedChunks.set(chunkKey, group);
+
+      const startX = cx * CHUNK_SIZE;
+      const startZ = cz * CHUNK_SIZE;
+
+      for (let dx = 0; dx < CHUNK_SIZE; dx++) {
+        for (let dz = 0; dz < CHUNK_SIZE; dz++) {
+          const x = startX + dx;
+          const z = startZ + dz;
+          const height = pseudoNoise(x, z);
+
+          for (let y = height - 3; y <= height; y++) {
+            const key = `${x},${y},${z}`;
+            if (modifiedBlocks[key] !== undefined) {
+              if (modifiedBlocks[key] !== 'air') {
+                createBlockMesh(x, y, z, modifiedBlocks[key], group);
+              }
+              continue;
+            }
+            let type = 'stone';
+            if (y === height) {
+              type = height <= 4 ? 'sand' : 'grass';
+            } else if (y >= height - 2) {
+              type = height <= 4 ? 'sand' : 'dirt';
+            }
+            createBlockMesh(x, y, z, type, group);
+          }
+
+          const treeHash = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+          if (height > 4 && treeHash < 0.015 && dx > 1 && dx < CHUNK_SIZE - 2 && dz > 1 && dz < CHUNK_SIZE - 2) {
+            for (let ty = 1; ty <= 4; ty++) {
+              const tKey = `${x},${height + ty},${z}`;
+              if (modifiedBlocks[tKey] === undefined) {
+                createBlockMesh(x, height + ty, z, 'wood', group);
+              }
+            }
+            for (let lx = -1; lx <= 1; lx++) {
+              for (let lz = -1; lz <= 1; lz++) {
+                for (let ly = 4; ly <= 5; ly++) {
+                  if (lx === 0 && lz === 0 && ly === 4) continue;
+                  const lKey = `${x + lx},${height + ly},${z + lz}`;
+                  if (modifiedBlocks[lKey] === undefined) {
+                    createBlockMesh(x + lx, height + ly, z + lz, 'leaves', group);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      for (const [key, type] of Object.entries(modifiedBlocks)) {
+        if (type === 'air') continue;
+        const [bx, by, bz] = key.split(',').map(Number);
+        if (Math.floor(bx / CHUNK_SIZE) === cx && Math.floor(bz / CHUNK_SIZE) === cz) {
+          createBlockMesh(bx, by, bz, type, group);
+        }
+      }
+    }
+
+    function unloadFarChunks(pcx, pcz) {
+      for (const [chunkKey, group] of loadedChunks.entries()) {
+        const [cx, cz] = chunkKey.split(',').map(Number);
+        if (Math.abs(cx - pcx) > RENDER_DISTANCE + 1 || Math.abs(cz - pcz) > RENDER_DISTANCE + 1) {
+          group.children.forEach(mesh => {
+            const { bx, by, bz } = mesh.userData;
+            worldBlocks.delete(`${bx},${by},${bz}`);
+          });
+          scene.remove(group);
+          loadedChunks.delete(chunkKey);
+        }
+      }
+    }
+
+    function updateChunks() {
+      const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
+      const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
+
+      for (let dx = -RENDER_DISTANCE; dx <= RENDER_DISTANCE; dx++) {
+        for (let dz = -RENDER_DISTANCE; dz <= RENDER_DISTANCE; dz++) {
+          generateChunk(pcx + dx, pcz + dz);
+        }
+      }
+      unloadFarChunks(pcx, pcz);
+    }
+
+    // ==========================================
+    // 8. PLAYER PHYSICS & W/A/S/D MOVEMENT
+    // ==========================================
+    const playerPos = new THREE.Vector3(0.5, 18, 0.5);
+    const velocity = new THREE.Vector3(0, 0, 0);
+    const PLAYER_WIDTH = 0.6;
+    const PLAYER_HEIGHT = 1.75;
+    const EYE_HEIGHT = 1.6;
+
+    let yaw = 0;
+    let pitch = 0;
+    let onGround = false;
+    let fallStartY = null;
+
+    const keys = {};
+    let isPointerLocked = false;
+    let isCraftingOpen = false;
+    let isChatOpen = false;
+
+    function checkCollision(pos) {
+      const hw = PLAYER_WIDTH / 2;
+      const minX = pos.x - hw, maxX = pos.x + hw;
+      const minY = pos.y,      maxY = pos.y + PLAYER_HEIGHT;
+      const minZ = pos.z - hw, maxZ = pos.z + hw;
+
+      for (let x = Math.floor(minX); x <= Math.floor(maxX); x++) {
+        for (let y = Math.floor(minY); y <= Math.floor(maxY); y++) {
+          for (let z = Math.floor(minZ); z <= Math.floor(maxZ); z++) {
+            if (worldBlocks.has(`${x},${y},${z}`)) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function updatePhysics(dt) {
+      const sprinting = keys['ShiftLeft'] && !isChatOpen && !isCraftingOpen;
+      const speed = sprinting ? 8.2 : 5.2;
+
+      const targetFov = sprinting ? 84 : 75;
+      camera.fov += (targetFov - camera.fov) * 0.15;
+      camera.updateProjectionMatrix();
+
+      const forwardX = -Math.sin(yaw);
+      const forwardZ = -Math.cos(yaw);
+      const rightX = Math.cos(yaw);
+      const rightZ = -Math.sin(yaw);
+
+      let moveX = 0;
+      let moveZ = 0;
+
+      if (!isChatOpen && !isCraftingOpen) {
+        if (keys['KeyW']) { moveX += forwardX; moveZ += forwardZ; }
+        if (keys['KeyS']) { moveX -= forwardX; moveZ -= forwardZ; }
+        if (keys['KeyD']) { moveX += rightX;   moveZ += rightZ; }
+        if (keys['KeyA']) { moveX -= rightX;   moveZ -= rightZ; }
+      }
+
+      const len = Math.hypot(moveX, moveZ);
+      if (len > 0) {
+        moveX = (moveX / len) * speed;
+        moveZ = (moveZ / len) * speed;
+      }
+
+      playerPos.x += moveX * dt;
+      if (checkCollision(playerPos)) playerPos.x -= moveX * dt;
+
+      playerPos.z += moveZ * dt;
+      if (checkCollision(playerPos)) playerPos.z -= moveZ * dt;
+
+      if (!isChatOpen && !isCraftingOpen && keys['Space'] && onGround) {
+        velocity.y = 8.4;
+        onGround = false;
+        puff(1);
+      }
+
+      velocity.y -= 22.0 * dt;
+      playerPos.y += velocity.y * dt;
+
+      if (checkCollision(playerPos)) {
+        if (velocity.y < 0) {
+          if (fallStartY !== null) {
+            const fallDist = fallStartY - playerPos.y;
+            if (fallDist > 4.5) {
+              takeDamage(Math.floor((fallDist - 3.5) * 2), "Kritiens");
+              puff(2);
+            }
+            fallStartY = null;
+          }
+          onGround = true;
+        }
+        playerPos.y -= velocity.y * dt;
+        velocity.y = 0;
+      } else {
+        if (onGround && velocity.y < 0) fallStartY = playerPos.y;
+        onGround = false;
+      }
+
+      if (playerPos.y < -25) takeDamage(20, "Bezdibenis");
+
+      camera.position.set(playerPos.x, playerPos.y + EYE_HEIGHT, playerPos.z);
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+
+      if (handSwing > 0) {
+        handSwing = Math.max(0, handSwing - dt * 5);
+        handGroup.rotation.x = -Math.sin(handSwing * Math.PI) * 0.9;
+      } else {
+        handGroup.rotation.x = 0;
+      }
+
+      document.getElementById('coords').innerText =
+        `XYZ: ${playerPos.x.toFixed(1)} / ${playerPos.y.toFixed(1)} / ${playerPos.z.toFixed(1)}`;
+    }
+
+    // ==========================================
+    // 9. MULTIPLAYER SYNC (FIREBASE RTDB)
+    // ==========================================
+    const remotePlayers = {};
+
+    function createRemoteAvatar(id, data) {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: data.color || '#3b82f6' });
+      const headMat = new THREE.MeshStandardMaterial({ color: '#fde047' });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.0, 0.35), bodyMat);
+      body.position.y = 0.85;
+      body.castShadow = true;
+      group.add(body);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), headMat);
+      head.position.y = 1.58;
+      head.castShadow = true;
+      group.add(head);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgba(15,23,42,0.7)';
+      ctx.fillRect(16, 12, 224, 40);
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.fillText(data.nickname || 'Spēlētājs', 128, 41);
+
+      const spriteTex = new THREE.CanvasTexture(canvas);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex }));
+      sprite.position.y = 2.15;
+      sprite.scale.set(1.8, 0.45, 1);
+      group.add(sprite);
+
+      group.traverse(child => { child.userData.pvpPlayerId = id; });
+
+      scene.add(group);
+      remotePlayers[id] = {
+        mesh: group,
+        bodyMesh: body,
+        targetPos: new THREE.Vector3(data.x || 0, data.y || 15, data.z || 0),
+        targetYaw: data.ry || 0,
+        data
+      };
+    }
+
+    function initMultiplayer() {
+      const myRef = db.ref(`players/${playerId}`);
+      myRef.onDisconnect().remove();
+
+      const applyWorldBlock = snap => {
+        const key = snap.key.replace(/_/g, ',');
+        const val = snap.val();
+        modifiedBlocks[key] = val;
+        const [x, y, z] = key.split(',').map(Number);
+        removeBlockAt(x, y, z);
+        if (val !== 'air') {
+          const cx = Math.floor(x / CHUNK_SIZE);
+          const cz = Math.floor(z / CHUNK_SIZE);
+          const group = loadedChunks.get(`${cx},${cz}`);
+          if (group) createBlockMesh(x, y, z, val, group);
+        }
+      };
+
+      db.ref('world/blocks').on('child_added', applyWorldBlock);
+      db.ref('world/blocks').on('child_changed', applyWorldBlock);
+
+      db.ref('players').on('value', snap => {
+        const all = snap.val() || {};
+        const listEl = document.getElementById('players-container');
+        listEl.innerHTML = '';
+        let count = 0;
+
+        for (const [id, p] of Object.entries(all)) {
+          count++;
+          const row = document.createElement('div');
+          row.className = 'player-entry';
+          row.innerHTML = `<span class="player-dot" style="background:${p.color || '#fff'};color:${p.color || '#fff'}"></span><span>${p.nickname}</span>`;
+          listEl.appendChild(row);
+
+          if (id === playerId) continue;
+          if (!remotePlayers[id]) {
+            createRemoteAvatar(id, p);
+          } else {
+            remotePlayers[id].targetPos.set(p.x, p.y, p.z);
+            remotePlayers[id].targetYaw = p.ry || 0;
+            remotePlayers[id].data = p;
+          }
+        }
+        document.getElementById('online-count').innerText = count;
+
+        for (const id of Object.keys(remotePlayers)) {
+          if (!all[id]) {
+            scene.remove(remotePlayers[id].mesh);
+            delete remotePlayers[id];
+          }
+        }
+      });
+
+      db.ref(`pvpHits/${playerId}`).on('child_added', snap => {
+        const hit = snap.val();
+        snap.ref.remove();
+        if (hit && hit.damage) takeDamage(hit.damage, hit.from || "Spēlētājs");
+      });
+
+      db.ref('chat').limitToLast(15).on('child_added', snap => {
+        const msg = snap.val();
+        if (msg) addChatMessage(`<b>${msg.name}:</b> ${msg.text}`);
+      });
+
+      setInterval(() => {
+        if (!gameStarted) return;
+        myRef.set({
+          nickname: myNickname,
+          color: myColor,
+          x: Number(playerPos.x.toFixed(2)),
+          y: Number(playerPos.y.toFixed(2)),
+          z: Number(playerPos.z.toFixed(2)),
+          ry: Number(yaw.toFixed(2))
+        });
+      }, 65);
+    }
+
+    function addChatMessage(html) {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'chat-msg';
+      div.innerHTML = html;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ==========================================
+    // 10. RAYCASTING (MINE, BUILD & PVP)
+    // ==========================================
+    const raycaster = new THREE.Raycaster();
+    raycaster.far = 6.0;
+
+    function performPrimaryAction() {
+      handSwing = 1.0;
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+      const playerMeshes = Object.values(remotePlayers).map(p => p.mesh);
+      const playerHits = raycaster.intersectObjects(playerMeshes, true);
+      if (playerHits.length > 0 && playerHits[0].distance <= 4.2) {
+        const targetId = playerHits[0].object.userData.pvpPlayerId;
+        if (targetId && remotePlayers[targetId]) {
+          const activeSlot = hotbar[selectedSlot];
+          const dmg = (activeSlot && ITEMS[activeSlot.id]?.damage) ? ITEMS[activeSlot.id].damage : 2;
+          db.ref(`pvpHits/${targetId}`).push({ from: myNickname, damage: dmg });
+          playSound('hit');
+
+          const rp = remotePlayers[targetId];
+          const origColor = rp.data.color || '#3b82f6';
+          rp.bodyMesh.material.color.set('#ef4444');
+          setTimeout(() => rp.bodyMesh.material.color.set(origColor), 180);
+          return;
+        }
+      }
+
+      const blockMeshes = Array.from(worldBlocks.values()).map(v => v.mesh);
+      const hits = raycaster.intersectObjects(blockMeshes, false);
+      if (hits.length > 0) {
+        const { bx, by, bz, type } = hits[0].object.userData;
+        const dbKey = `${bx}_${by}_${bz}`;
+        db.ref(`world/blocks/${dbKey}`).set('air');
+        addItem(type, 1);
+        emitParticles(bx + 0.5, by + 0.5, bz + 0.5, ITEMS[type]?.color || '#ffffff', 16, 3);
+        playSound('break');
+      }
+    }
+
+    function performSecondaryAction() {
+      const activeSlot = hotbar[selectedSlot];
+      if (!activeSlot || !ITEMS[activeSlot.id]?.isBlock) return;
+
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const blockMeshes = Array.from(worldBlocks.values()).map(v => v.mesh);
+      const hits = raycaster.intersectObjects(blockMeshes, false);
+      if (hits.length > 0) {
+        const hit = hits[0];
+        const nx = hit.object.userData.bx + Math.round(hit.face.normal.x);
+        const ny = hit.object.userData.by + Math.round(hit.face.normal.y);
+        const nz = hit.object.userData.bz + Math.round(hit.face.normal.z);
+
+        const key = `${nx},${ny},${nz}`;
+        if (!worldBlocks.has(key)) {
+          worldBlocks.set(key, true);
+          const overlapsPlayer = checkCollision(playerPos);
+          worldBlocks.delete(key);
+          if (overlapsPlayer) return;
+
+          handSwing = 1.0;
+          const dbKey = `${nx}_${ny}_${nz}`;
+          db.ref(`world/blocks/${dbKey}`).set(activeSlot.id);
+          removeItem(activeSlot.id, 1);
+          playSound('place');
+        }
+      }
+    }
+
+    // ==========================================
+    // 11. CONTROLS & EVENTS
+    // ==========================================
+    const canvas = document.getElementById('game-canvas');
+
+    document.addEventListener('pointerlockchange', () => {
+      isPointerLocked = document.pointerLockElement === canvas;
     });
 
-    window.addEventListener("mousemove", (e) => {
-      if (!isDragging) return;
-      const pct = (e.clientX / window.innerWidth) * 100;
-      if (pct > 20 && pct < 80) {
-        editorPane.style.width = `${pct}%`;
-        editor.refresh();
+    canvas.addEventListener('click', () => {
+      if (gameStarted && !isCraftingOpen && !isChatOpen && !isPointerLocked) {
+        canvas.requestPointerLock();
       }
     });
 
-    window.addEventListener("mouseup", () => {
-      if (isDragging) {
-        isDragging = false;
-        resizer.classList.remove("dragging");
-      }
+    document.addEventListener('mousemove', e => {
+      if (!isPointerLocked) return;
+      const sensitivity = 0.0022;
+      yaw -= e.movementX * sensitivity;
+      pitch -= e.movementY * sensitivity;
+      pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, pitch));
     });
 
-    // === Globālie īsceļi ===
-    window.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    document.addEventListener('mousedown', e => {
+      if (!isPointerLocked || isCraftingOpen || isChatOpen) return;
+      if (e.button === 0) performPrimaryAction();
+      if (e.button === 2) performSecondaryAction();
+    });
+
+    document.addEventListener('contextmenu', e => e.preventDefault());
+
+    document.addEventListener('wheel', e => {
+      if (!gameStarted || isCraftingOpen || isChatOpen) return;
+      selectedSlot = (selectedSlot + (e.deltaY > 0 ? 1 : -1) + 9) % 9;
+      renderHotbar();
+      updateHandItem();
+    });
+
+    document.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (!gameStarted) return;
+
+      if (e.code.startsWith('Digit') && !isChatOpen) {
+        const num = parseInt(e.code.replace('Digit', ''), 10);
+        if (num >= 1 && num <= 9) {
+          selectedSlot = num - 1;
+          renderHotbar();
+          updateHandItem();
+        }
+      }
+
+      if (e.code === 'KeyE' && !isChatOpen) {
+        isCraftingOpen = !isCraftingOpen;
+        const modal = document.getElementById('crafting-modal');
+        modal.style.display = isCraftingOpen ? 'flex' : 'none';
+        if (isCraftingOpen) {
+          document.exitPointerLock();
+          renderCrafting();
+        } else {
+          canvas.requestPointerLock();
+        }
+      }
+
+      if (e.code === 'KeyT' && !isChatOpen && !isCraftingOpen) {
         e.preventDefault();
-        openCmdPalette();
-      } else if (e.altKey && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        toggleZen();
-      } else if (e.key === "Escape") {
-        ["pkg-modal", "cmd-modal"].forEach(closeModal);
+        isChatOpen = true;
+        document.exitPointerLock();
+        const chatInput = document.getElementById('chat-input');
+        chatInput.style.display = 'block';
+        chatInput.focus();
       }
     });
 
-    // === Starts ===
-    const savedTheme = localStorage.getItem("pylv_theme");
-    if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+    document.addEventListener('keyup', e => {
+      keys[e.code] = false;
+    });
 
-    updateTexts();
-    renderTabs();
-    syncUrlPath(true);
-    initPython();
+    document.getElementById('chat-input').addEventListener('keydown', e => {
+      if (e.code === 'Enter') {
+        const text = e.target.value.trim();
+        if (text) db.ref('chat').push({ name: myNickname, text });
+        e.target.value = '';
+        e.target.style.display = 'none';
+        isChatOpen = false;
+        canvas.requestPointerLock();
+      } else if (e.code === 'Escape') {
+        e.target.value = '';
+        e.target.style.display = 'none';
+        isChatOpen = false;
+        canvas.requestPointerLock();
+      }
+    });
+
+    document.querySelectorAll('.color-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.color-opt').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        myColor = opt.dataset.color;
+      });
+    });
+
+    document.getElementById('play-btn').addEventListener('click', () => {
+      const input = document.getElementById('nickname-input').value.trim();
+      myNickname = input || ("Spēlētājs_" + Math.floor(Math.random() * 999));
+      document.getElementById('login-screen').style.display = 'none';
+      gameStarted = true;
+      renderHotbar();
+      updateHandItem();
+      updateStatusBars();
+      updateSky(0.016);
+      updateChunks();
+      initMultiplayer();
+      canvas.requestPointerLock();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==========================================
+    // 12. MAIN 60 FPS GAME LOOP
+    // ==========================================
+    let lastTime = performance.now();
+    let frameCount = 0;
+    let fpsTimer = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      frameCount++;
+      fpsTimer += dt;
+      if (fpsTimer >= 1.0) {
+        document.getElementById('fps-counter').innerText = `FPS: ${frameCount}`;
+        frameCount = 0;
+        fpsTimer = 0;
+      }
+
+      if (gameStarted) {
+        updatePhysics(dt);
+        updateSky(dt);
+        updateChunks();
+
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        const blockMeshes = Array.from(worldBlocks.values()).map(v => v.mesh);
+        const hits = raycaster.intersectObjects(blockMeshes, false);
+        if (hits.length > 0) {
+          const { bx, by, bz } = hits[0].object.userData;
+          highlightBox.position.set(bx + 0.5, by + 0.5, bz + 0.5);
+          highlightBox.visible = true;
+        } else {
+          highlightBox.visible = false;
+        }
+
+        updParticles(dt);
+
+        for (const rp of Object.values(remotePlayers)) {
+          rp.mesh.position.lerp(rp.targetPos, 0.2);
+          rp.mesh.rotation.y = rp.targetYaw;
+        }
+      } else {
+        const a = now / 9000;
+        camera.position.set(W_HALF = 48 + Math.cos(a) * 50, 34, 48 + Math.sin(a) * 50);
+        camera.lookAt(48, 12, 48);
+        camera.fov = 60;
+        camera.updateProjectionMatrix();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
