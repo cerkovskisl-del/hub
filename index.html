@@ -1,1318 +1,773 @@
 <!DOCTYPE html>
-<html lang="lv">
+<html lang="lv" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Minecraft 3D Multiplayer — Ultimate HD Graphics & Infinite Survival</title>
+  <title>py.lv — Python un Līmeņi</title>
+
+  <!-- Tailwind CSS līmeņu lapai -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } }
+      }
+    }
+  </script>
+
+  <!-- CodeMirror redaktoram -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/indent-fold.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
+
+  <!-- JSZip un Pyodide -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+
+  <!-- Font Awesome ikonas -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background: #0b1329; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    #game-canvas { display: block; width: 100%; height: 100%; }
-
-    /* Crosshair */
-    #crosshair {
-      position: fixed; top: 50%; left: 50%; width: 22px; height: 22px;
-      transform: translate(-50%, -50%); pointer-events: none; z-index: 10;
-    }
-    #crosshair::before, #crosshair::after {
-      content: ''; position: absolute; background: rgba(255, 255, 255, 0.95);
-      mix-blend-mode: difference;
-    }
-    #crosshair::before { top: 10px; left: 0; width: 22px; height: 2px; }
-    #crosshair::after { top: 0; left: 10px; width: 2px; height: 22px; }
-
-    /* HUD */
-    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-    
-    #top-left {
-      position: absolute; top: 14px; left: 14px; color: #f8fafc;
-      background: rgba(15, 23, 42, 0.65); padding: 10px 14px; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.15);
-      font-size: 13px; line-height: 1.5; backdrop-filter: blur(8px);
-    }
-    #player-list {
-      position: absolute; top: 14px; right: 14px; color: #f8fafc;
-      background: rgba(15, 23, 42, 0.65); padding: 12px 16px; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.15);
-      font-size: 13px; min-width: 185px; backdrop-filter: blur(8px);
-    }
-    #player-list h3 { font-size: 13px; margin-bottom: 8px; color: #4ade80; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 5px; }
-    .player-entry { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-    .player-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; box-shadow: 0 0 6px currentColor; }
-
-    /* Chat */
-    #chat-box {
-      position: absolute; bottom: 115px; left: 14px; width: 350px;
-      display: flex; flex-direction: column; gap: 4px; pointer-events: auto;
-    }
-    #chat-messages {
-      max-height: 145px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
-      font-size: 13px; color: #fff; text-shadow: 1px 1px 2px #000;
-    }
-    .chat-msg { background: rgba(15, 23, 42, 0.55); padding: 4px 9px; border-radius: 5px; backdrop-filter: blur(4px); }
-    #chat-input {
-      display: none; width: 100%; padding: 7px 11px; background: rgba(15, 23, 42, 0.9);
-      border: 1px solid #64748b; color: #fff; border-radius: 5px; outline: none; font-size: 13px;
+    :root {
+      --bg: #0b0b0c;
+      --surface: #121214;
+      --surface-hover: #1a1a1e;
+      --border: #232329;
+      --text: #ececef;
+      --muted: #7c7c87;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    /* Bottom Survival Bars + Hotbar */
-    #bottom-hud {
-      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; flex-direction: column; align-items: center; gap: 7px;
-    }
-    #status-bars {
-      width: 100%; display: flex; justify-content: space-between; padding: 0 4px;
-    }
-    .bar-group { display: flex; gap: 2px; font-size: 16px; filter: drop-shadow(1px 1px 2px #000); }
-    
-    #hotbar {
-      display: flex; gap: 5px; background: rgba(15, 23, 42, 0.8);
-      padding: 6px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.25);
-      backdrop-filter: blur(8px); box-shadow: 0 8px 25px rgba(0,0,0,0.6);
-    }
-    .slot {
-      width: 50px; height: 50px; background: rgba(255,255,255,0.08);
-      border: 2px solid rgba(255,255,255,0.22); border-radius: 6px; position: relative;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      color: #fff; font-size: 11px; text-align: center; transition: transform 0.1s;
-    }
-    .slot.active { border-color: #fff; background: rgba(255,255,255,0.28); transform: scale(1.07); box-shadow: 0 0 12px rgba(255,255,255,0.4); }
-    .slot-key { position: absolute; top: 2px; left: 4px; font-size: 10px; color: #cbd5e1; }
-    .slot-count { position: absolute; bottom: 2px; right: 4px; font-size: 11px; font-weight: bold; text-shadow: 1px 1px 1px #000; }
-    .slot-icon { width: 24px; height: 24px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.5); box-shadow: inset 0 0 4px rgba(255,255,255,0.3); }
-
-    /* Crafting Modal (E) */
-    #crafting-modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
-      z-index: 20; align-items: center; justify-content: center; pointer-events: auto;
-      backdrop-filter: blur(5px);
-    }
-    #crafting-panel {
-      background: #1e293b; border: 2px solid #475569; border-radius: 12px;
-      padding: 22px; width: 440px; color: #fff; box-shadow: 0 15px 35px rgba(0,0,0,0.9);
-    }
-    #crafting-panel h2 { margin-bottom: 14px; font-size: 18px; color: #4ade80; }
-    .recipe {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #0f172a; padding: 10px 12px; border-radius: 7px; margin-bottom: 8px;
-      border: 1px solid #334155;
-    }
-    .recipe-info { font-size: 13px; }
-    .recipe-info span { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
-    .craft-btn {
-      background: #22c55e; color: #000; border: none; padding: 7px 14px;
-      border-radius: 5px; font-weight: bold; cursor: pointer;
-    }
-    .craft-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
-
-    /* Damage Flash */
-    #damage-flash {
-      position: fixed; inset: 0; background: rgba(220, 38, 38, 0.4);
-      pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 15;
+    [data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #f7f7f8;
+      --surface-hover: #ededf0;
+      --border: #e4e4e7;
+      --text: #18181b;
+      --muted: #71717a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
     }
 
-    /* Login Screen */
-    #login-screen {
-      position: fixed; inset: 0; background: radial-gradient(circle at center, #1e293b, #070b14);
-      display: flex; align-items: center; justify-content: center; z-index: 50;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
     }
-    #login-card {
-      background: rgba(30, 41, 59, 0.9); border: 1px solid #475569; padding: 32px;
-      border-radius: 14px; width: 350px; text-align: center; color: #fff;
-      box-shadow: 0 20px 45px rgba(0,0,0,0.7); backdrop-filter: blur(10px);
+
+    /* Top Bar */
+    .topbar {
+      height: 48px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 10px;
+      flex-shrink: 0;
     }
-    #login-card h1 { font-size: 26px; margin-bottom: 6px; color: #4ade80; letter-spacing: 1px; }
-    #login-card p { font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
-    #nickname-input {
-      width: 100%; padding: 11px; border-radius: 7px; border: 1px solid #475569;
-      background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 14px; outline: none;
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      user-select: none;
     }
-    #color-picker-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
-    .color-opt {
-      width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: transform 0.15s;
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+      transition: background 0.3s;
     }
-    .color-opt.selected { border-color: #fff; transform: scale(1.18); }
-    #play-btn {
-      width: 100%; padding: 12px; background: #22c55e; color: #000; font-weight: bold;
-      border: none; border-radius: 7px; font-size: 16px; cursor: pointer; transition: background 0.15s;
+    .brand-dot.ready { background: var(--green); }
+    .brand-dot.busy { background: var(--accent); animation: pulse 1s infinite; }
+
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .secret-link {
+      opacity: 0.25;
+      color: var(--muted);
+      padding: 3px 6px;
+      border-radius: 4px;
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s, color 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    #play-btn:hover { background: #16a34a; }
-    #controls-help {
-      margin-top: 15px; font-size: 11px; color: #94a3b8; text-align: left; line-height: 1.55;
+    .secret-link:hover {
+      opacity: 1;
+      color: var(--text);
+      background: var(--surface-hover);
     }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      flex: 1;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab:hover { background: var(--surface-hover); color: var(--text); }
+    .tab.active {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .tab-close {
+      opacity: 0.5;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .tab-close:hover { opacity: 1; background: var(--surface-hover); color: var(--red); }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
+
+    .run-btn {
+      background: var(--green);
+      color: #052e16;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    .run-btn:hover { opacity: 0.9; }
+    .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .editor-pane {
+      width: 55%;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .resizer {
+      width: 4px;
+      background: var(--border);
+      cursor: col-resize;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .resizer:hover, .resizer.dragging { background: var(--accent); }
+
+    .console-pane {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+    }
+
+    .pane-header {
+      height: 32px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    /* CodeMirror Overrides */
+    .CodeMirror {
+      flex: 1;
+      height: 100%;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .CodeMirror-gutters {
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+    }
+    .CodeMirror-linenumber { color: var(--muted); }
+    .CodeMirror-cursor { border-left: 2px solid var(--accent); }
+    .CodeMirror-activeline-background { background: rgba(125, 125, 140, 0.06); }
+    .cm-s-default .cm-keyword { color: #c084fc; font-weight: 500; }
+    .cm-s-default .cm-builtin { color: #38bdf8; }
+    .cm-s-default .cm-def { color: #60a5fa; }
+    .cm-s-default .cm-string { color: #4ade80; }
+    .cm-s-default .cm-number { color: #fb923c; }
+    .cm-s-default .cm-comment { color: #64748b; font-style: italic; }
+    .cm-s-default .cm-operator { color: #94a3b8; }
+
+    /* Console Output */
+    .console-output {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .line-err { color: var(--red); }
+    .line-sys { color: var(--muted); font-size: 12px; }
+    .line-in { color: var(--accent); }
+
+    .input-row {
+      display: none;
+      align-items: center;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      gap: 8px;
+    }
+    .input-row.active { display: flex; }
+    .input-prompt {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .input-field {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+    }
+
+    /* Status Bar */
+    .statusbar {
+      height: 24px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .status-group { display: flex; align-items: center; gap: 14px; }
+
+    /* Modāli */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      color: var(--text);
+    }
+    .modal h3 { font-size: 15px; margin-bottom: 8px; }
+    .modal p { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+
+    .modal input {
+      width: 100%;
+      padding: 9px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .works-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .work-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 34px;
+      right: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-900 antialiased">
 
-  <!-- Login Screen -->
-  <div id="login-screen">
-    <div id="login-card">
-      <h1>MINECRAFT 3D</h1>
-      <p>HD Ēnotā Grafika • Bezgalīga Pasaule • PvP</p>
-      <input type="text" id="nickname-input" placeholder="Ievadi savu segvārdu..." maxlength="16" />
-      <div id="color-picker-row">
-        <div class="color-opt selected" data-color="#3b82f6" style="background:#3b82f6"></div>
-        <div class="color-opt" data-color="#ef4444" style="background:#ef4444"></div>
-        <div class="color-opt" data-color="#22c55e" style="background:#22c55e"></div>
-        <div class="color-opt" data-color="#eab308" style="background:#eab308"></div>
-        <div class="color-opt" data-color="#a855f7" style="background:#a855f7"></div>
+  <!-- ================= VIZUĀLAIS SKATS 1: PYTHON REDAKTORS ================= -->
+  <div id="editor-view" class="flex flex-col h-screen w-full">
+    <input type="file" id="upload-input" accept=".py,.txt" multiple style="display:none;" onchange="handleFileUpload(event)" />
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="py-dot" title="Python dzinēja statuss"></span>
+        <span>py.lv</span>
+        <!-- Slepenā poga, kas tagad atver /limeni -->
+        <button onclick="openLevelsPage()" class="secret-link" title="Atvērt līmeņus">
+          <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+        </button>
       </div>
-      <button id="play-btn">IEIET PASAULĒ</button>
-      <div id="controls-help">
-        <b>W/A/S/D</b> - Kustība | <b>Space</b> - Lēkt | <b>Shift</b> - Skriet<br>
-        <b>Kreisais klikšķis</b> - Rakt / Sist PvP | <b>Labais klikšķis</b> - Likt bloku<br>
-        <b>1-9 / Rullītis</b> - Izvēlēties | <b>E</b> - Craftings | <b>T</b> - Čats
+
+      <div class="tabs-bar" id="tabs-bar"></div>
+
+      <button class="icon-btn" id="btn-new-work" onclick="createNewFile()" title="Jauns darbs">+ Darbs</button>
+
+      <div style="display:flex; align-items:center; gap:6px;">
+        <select id="examples-select" class="icon-btn" onchange="loadExample(this.value)" title="Piemēri">
+          <option value="">Piemēri...</option>
+          <option value="hello">Sveika, pasaule</option>
+          <option value="variables">Mainīgie</option>
+        </select>
+        <button class="icon-btn" onclick="openPkgModal()">Pakotnes</button>
+        <button class="icon-btn" id="lang-btn" onclick="toggleLanguage()">EN</button>
+        <button class="icon-btn" id="account-btn" onclick="openAccountModal()">🔒 Konts</button>
+        <button class="run-btn" id="run-btn" onclick="runCode()" disabled><i class="fa-solid fa-play"></i> <span id="run-btn-text">Palaist</span></button>
+      </div>
+    </header>
+
+    <main class="workspace" id="workspace">
+      <section class="editor-pane" id="editor-pane">
+        <div class="pane-header">
+          <span id="active-filename">darbs_1.py</span>
+          <div style="display:flex; gap:10px;">
+            <span style="cursor:pointer;" onclick="document.getElementById('upload-input').click()">Augšupielādēt</span>
+            <span style="cursor:pointer;" onclick="downloadActiveFile()">.PY</span>
+            <span style="cursor:pointer;" onclick="downloadZip()">ZIP</span>
+            <span style="cursor:pointer;" onclick="toggleTheme()">Tēma</span>
+          </div>
+        </div>
+        <textarea id="code-editor"></textarea>
+      </section>
+
+      <div class="resizer" id="resizer"></div>
+
+      <section class="console-pane">
+        <div class="pane-header">
+          <span>Konsole</span>
+          <div style="display:flex; gap:10px;">
+            <span style="cursor:pointer;" onclick="copyConsole()">Kopēt</span>
+            <span style="cursor:pointer;" onclick="clearConsole()">Notīrīt</span>
+          </div>
+        </div>
+        <div class="console-output" id="console-output">
+          <div class="line-sys">Ielādē Python 3.11 vidi...</div>
+        </div>
+        <div class="input-row" id="input-row">
+          <span class="input-prompt">></span>
+          <input type="text" class="input-field" id="input-field" autocomplete="off" placeholder="Ievadi..." />
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= VIZUĀLAIS SKATS 2: LĪMEŅU IZVĒLE (/limeni) ================= -->
+  <div id="levels-view" class="hidden min-h-screen flex flex-col items-center justify-center px-4 py-14 sm:p-6 relative bg-slate-50 text-slate-900 w-full overflow-y-auto" style="position:fixed; inset:0; z-index:50;">
+    <!-- Atgriešanās poga uz redaktoru -->
+    <button onclick="openEditorView()"
+      class="fixed top-4 left-4 z-30 px-3.5 py-2 rounded-xl bg-white/90 backdrop-blur border border-slate-200 shadow-sm flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all">
+      <i class="fa-solid fa-code"></i> Atgriezties pie koda
+    </button>
+
+    <!-- Diskrēts admin logo augšējā labajā stūrī -->
+    <button id="secret-logo" aria-label="Admin"
+      class="fixed top-4 right-4 z-30 w-9 h-9 rounded-xl bg-white/80 backdrop-blur border border-slate-200/80 shadow-sm flex items-center justify-center text-slate-500 hover:text-slate-900 transition-all">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <circle cx="17.5" cy="17.5" r="3.5" />
+      </svg>
+    </button>
+
+    <main class="w-full max-w-md md:max-w-5xl mx-auto my-auto">
+      <div id="loading-indicator" class="text-center text-sm text-slate-400 py-10">Ielādē līmeņus...</div>
+      <section id="levels-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 hidden"></section>
+    </main>
+  </div>
+
+  <!-- Modāli (Konts, Pakotnes, Admin konsole utt.) -->
+  <div class="modal-backdrop open" id="account-modal">
+    <div class="modal">
+      <h3 id="account-modal-title">👤 Tavs py.lv Mākoņa konts</h3>
+      <div id="auth-form-container">
+        <p id="auth-desc">Pieslēdzies vai reģistrējies ar e-pastu un paroli.</p>
+        <div class="auth-error" id="auth-error" style="color:var(--red); display:none; margin-bottom:10px; font-size:12px;"></div>
+        <input type="email" id="auth-email" placeholder="E-pasts" />
+        <input type="password" id="auth-pass" placeholder="Parole" onkeydown="if(event.key==='Enter') handleFirebaseLogin()" />
+        <div class="modal-actions" style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="icon-btn" onclick="continueOffline()">Tikai lokāli</button>
+          <button class="btn-primary" onclick="handleFirebaseLogin()">Pieslēgties</button>
+        </div>
+      </div>
+      <div id="auth-logged-in" style="display:none;">
+        <p style="color:var(--green); margin-bottom:10px;" id="logged-user-info">✓ Pieslēgts</p>
+        <div class="works-list" id="modal-works-list"></div>
+        <div class="modal-actions" style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="icon-btn" onclick="closeModal('account-modal')">Aizvērt</button>
+          <button class="btn-danger" onclick="handleFirebaseLogout()" style="background:rgba(239,68,68,0.15); color:var(--red); border:none; padding:7px 14px; border-radius:6px; cursor:pointer;">Izrakstīties</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Damage Flash -->
-  <div id="damage-flash"></div>
-
-  <!-- Crosshair -->
-  <div id="crosshair"></div>
-
-  <!-- HUD -->
-  <div id="hud">
-    <div id="top-left">
-      <div id="coords">XYZ: 0 / 0 / 0</div>
-      <div id="chunk-info">Čunks: 0, 0 | Laiks: Diena</div>
-      <div id="fps-counter">FPS: 60</div>
-    </div>
-
-    <div id="player-list">
-      <h3>Tiešsaistē (<span id="online-count">1</span>)</h3>
-      <div id="players-container"></div>
-    </div>
-
-    <div id="chat-box">
-      <div id="chat-messages"></div>
-      <input type="text" id="chat-input" placeholder="Raksti ziņu un spied Enter..." maxlength="100" />
-    </div>
-
-    <div id="bottom-hud">
-      <div id="status-bars">
-        <div class="bar-group" id="health-bar"></div>
-        <div class="bar-group" id="hunger-bar"></div>
+  <!-- Admin modālais logs -->
+  <div id="console-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2 font-mono text-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span>konsole://limeni</span>
+        </div>
+        <button id="close-modal" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
       </div>
-      <div id="hotbar"></div>
+      <div id="auth-view" class="p-6">
+        <form id="auth-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider text-slate-500 mb-1.5">Admin parole</label>
+            <input id="pass-input" type="password" autocomplete="off" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm">
+            <p id="admin-auth-error" class="hidden text-xs text-red-600 mt-1.5 font-medium">Nepareiza parole.</p>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium">Atbloķēt</button>
+        </form>
+      </div>
+      <div id="admin-view" class="hidden flex-1 overflow-y-auto p-5 space-y-6">
+        <form id="add-level-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <h3 class="text-sm font-semibold">Pievienot jaunu līmeni</h3>
+          <input id="new-title" type="text" required placeholder="Nosaukums" class="w-full px-3 py-2 rounded-lg border text-sm">
+          <input id="new-url" type="text" required placeholder="Saite (https://...)" class="w-full px-3 py-2 rounded-lg border text-sm">
+          <input id="new-img" type="text" placeholder="Bildes saite" class="w-full px-3 py-2 rounded-lg border text-sm">
+          <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 text-white text-sm">Pievienot</button>
+        </form>
+        <div id="admin-levels-list" class="space-y-3"></div>
+      </div>
     </div>
   </div>
 
-  <!-- Crafting Modal (E) -->
-  <div id="crafting-modal">
-    <div id="crafting-panel">
-      <h2>Craftings (Nospied E vai ESC, lai aizvērtu)</h2>
-      <div id="recipes-list"></div>
-    </div>
-  </div>
+  <div class="toast" id="toast"></div>
 
-  <canvas id="game-canvas"></canvas>
+  <!-- SCRIPT -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-  <!-- Three.js & Firebase Compat SDKs -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
-
-  <script>
-    // ==========================================
-    // 1. FIREBASE SETUP
-    // ==========================================
-    const firebaseConfig = {
-      databaseURL: "https://viss-d2f83-default-rtdb.europe-west1.firebasedatabase.app/"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
-
-    const playerId = "p_" + Math.random().toString(36).substring(2, 10);
-    let myNickname = "Spēlētājs";
-    let myColor = "#3b82f6";
-    let gameStarted = false;
-
-    // ==========================================
-    // 2. AUDIO SYNTHESIZER
-    // ==========================================
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playSound(type) {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      const now = audioCtx.currentTime;
-
-      if (type === 'break') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(165, now);
-        osc.frequency.exponentialRampToValueAtTime(50, now + 0.11);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
-        osc.start(now); osc.stop(now + 0.11);
-      } else if (type === 'place') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(360, now + 0.08);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-        osc.start(now); osc.stop(now + 0.08);
-      } else if (type === 'hit') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(130, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.18);
-        gain.gain.setValueAtTime(0.24, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
-        osc.start(now); osc.stop(now + 0.18);
+    // --- MARŠRUTĒŠANA UN SKATU PĀRSLĒGŠANA ---
+    function handleRouting() {
+      const path = window.location.pathname;
+      if (path.includes("/limeni")) {
+        document.getElementById("editor-view").classList.add("hidden");
+        document.getElementById("levels-view").classList.remove("hidden");
+        loadLevelsData();
+      } else {
+        document.getElementById("levels-view").classList.add("hidden");
+        document.getElementById("editor-view").classList.remove("hidden");
       }
     }
 
-    // ==========================================
-    // 3. HD PROCEDURAL TEXTURES & MATERIALS
-    // ==========================================
-    function createDetailedTexture(type) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 64; canvas.height = 64;
-      const ctx = canvas.getContext('2d');
-      const px = 4; // 16x16 pixel grid
-
-      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          let color = '#888';
-          if (type === 'grass_top') {
-            const g = rand(155, 215);
-            color = `rgb(${rand(45, 75)}, ${g}, ${rand(35, 65)})`;
-          } else if (type === 'grass_side') {
-            if (y < 3 || (y === 3 && Math.random() > 0.4)) {
-              const g = rand(155, 210);
-              color = `rgb(${rand(45, 75)}, ${g}, ${rand(35, 65)})`;
-            } else {
-              const r = rand(100, 138);
-              color = `rgb(${r}, ${Math.floor(r * 0.62)}, ${Math.floor(r * 0.35)})`;
-            }
-          } else if (type === 'dirt') {
-            const r = rand(100, 142);
-            color = `rgb(${r}, ${Math.floor(r * 0.62)}, ${Math.floor(r * 0.35)})`;
-          } else if (type === 'stone') {
-            const v = rand(100, 150);
-            color = `rgb(${v}, ${v}, ${v + 4})`;
-          } else if (type === 'wood') {
-            const stripe = (x % 3 === 0) ? -20 : 0;
-            const r = rand(90, 118) + stripe;
-            color = `rgb(${r}, ${Math.floor(r * 0.58)}, ${Math.floor(r * 0.25)})`;
-          } else if (type === 'planks') {
-            const plankRow = (y % 4 === 0) ? -28 : 0;
-            const r = rand(160, 198) + plankRow;
-            color = `rgb(${r}, ${Math.floor(r * 0.66)}, ${Math.floor(r * 0.3)})`;
-          } else if (type === 'leaves') {
-            const g = rand(110, 170);
-            color = `rgb(${rand(20, 45)}, ${g}, ${rand(25, 50)})`;
-          } else if (type === 'sand') {
-            const v = rand(210, 242);
-            color = `rgb(${v}, ${v - 12}, ${v - 60})`;
-          } else if (type === 'glass') {
-            if (x === 0 || x === 15 || y === 0 || y === 15 || (x + y === 6) || (x + y === 7)) {
-              color = 'rgba(240, 249, 255, 0.95)';
-            } else {
-              color = 'rgba(186, 230, 253, 0.22)';
-            }
-          }
-          ctx.fillStyle = color;
-          ctx.fillRect(x * px, y * px, px, px);
-        }
-      }
-
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(0, 0, 64, 64);
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
-      return tex;
-    }
-
-    const texGrassTop  = createDetailedTexture('grass_top');
-    const texGrassSide = createDetailedTexture('grass_side');
-    const texDirt      = createDetailedTexture('dirt');
-    const texStone     = createDetailedTexture('stone');
-    const texWood      = createDetailedTexture('wood');
-    const texPlanks    = createDetailedTexture('planks');
-    const texLeaves    = createDetailedTexture('leaves');
-    const texSand      = createDetailedTexture('sand');
-    const texGlass     = createDetailedTexture('glass');
-
-    const ITEMS = {
-      grass:   { name: 'Zāle',    isBlock: true, color: '#4ade80' },
-      dirt:    { name: 'Zeme',    isBlock: true, color: '#854d0e' },
-      stone:   { name: 'Akmens',  isBlock: true, color: '#94a3b8' },
-      sand:    { name: 'Smiltis', isBlock: true, color: '#fde047' },
-      wood:    { name: 'Koks',    isBlock: true, color: '#78350f' },
-      planks:  { name: 'Dēļi',    isBlock: true, color: '#d97706' },
-      leaves:  { name: 'Lapas',   isBlock: true, color: '#16a34a' },
-      glass:   { name: 'Stikls',  isBlock: true, color: '#bae6fd' },
-      sword:   { name: 'Zobens',  isBlock: false, damage: 5, color: '#38bdf8' },
-      pickaxe: { name: 'Cērte',   isBlock: false, mineFast: true, color: '#facc15' }
+    window.openLevelsPage = function() {
+      window.history.pushState({}, "", "/limeni");
+      handleRouting();
     };
 
-    const materials = {
-      grass: [
-        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 }),
-        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 }),
-        new THREE.MeshStandardMaterial({ map: texGrassTop,  roughness: 0.8 }),
-        new THREE.MeshStandardMaterial({ map: texDirt,      roughness: 0.9 }),
-        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 }),
-        new THREE.MeshStandardMaterial({ map: texGrassSide, roughness: 0.85 })
-      ],
-      dirt:   new THREE.MeshStandardMaterial({ map: texDirt,   roughness: 0.9 }),
-      stone:  new THREE.MeshStandardMaterial({ map: texStone,  roughness: 0.75 }),
-      sand:   new THREE.MeshStandardMaterial({ map: texSand,   roughness: 0.85 }),
-      wood:   new THREE.MeshStandardMaterial({ map: texWood,   roughness: 0.8 }),
-      planks: new THREE.MeshStandardMaterial({ map: texPlanks, roughness: 0.75 }),
-      leaves: new THREE.MeshStandardMaterial({ map: texLeaves, roughness: 0.85 }),
-      glass:  new THREE.MeshStandardMaterial({ map: texGlass,  transparent: true, opacity: 0.75, roughness: 0.1 })
+    window.openEditorView = function() {
+      window.history.pushState({}, "", "/");
+      handleRouting();
     };
 
-    // ==========================================
-    // 4. INVENTORY & CRAFTING SYSTEM
-    // ==========================================
-    const hotbar = [
-      { id: 'sword', count: 1 },
-      { id: 'pickaxe', count: 1 },
-      { id: 'grass', count: 32 },
-      { id: 'stone', count: 32 },
-      { id: 'wood', count: 16 },
-      { id: 'planks', count: 16 },
-      { id: 'sand', count: 16 },
-      { id: 'glass', count: 16 },
-      null
+    window.addEventListener("popstate", handleRouting);
+
+    // --- LĪMEŅU DATU UN FIREBASE LOĢIKA ---
+    const FIREBASE_DB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app/mana_lapa_limeni.json";
+    const SECRET_CODE = 'admin';
+    const DEFAULT_LEVELS = [
+      { title: '1. līmenis', url: 'https://dfg-sigma-eight.vercel.app/', img: 'https://i.imgur.com/fmDVBsf.png' },
+      { title: '2. līmenis', url: '#', img: '' },
+      { title: '3. līmenis', url: 'https://steal-theta.vercel.app/', img: '' }
     ];
-    let selectedSlot = 0;
+    let levels = structuredClone(DEFAULT_LEVELS);
+    let isUnlocked = false;
 
-    const RECIPES = [
-      { out: 'planks', outCount: 4, req: { wood: 1 }, label: '4x Koka dēļi (Nepieciešams: 1 Koks)' },
-      { out: 'sword', outCount: 1, req: { planks: 2 }, label: '1x Koka zobens [PvP +5 dmg] (Nepieciešams: 2 Dēļi)' },
-      { out: 'pickaxe', outCount: 1, req: { planks: 3 }, label: '1x Cērte (Nepieciešams: 3 Dēļi)' },
-      { out: 'glass', outCount: 4, req: { sand: 2 }, label: '4x Stikls (Nepieciešams: 2 Smiltis)' }
-    ];
-
-    function getItemCount(id) {
-      return hotbar.reduce((sum, slot) => (slot && slot.id === id ? sum + slot.count : sum), 0);
+    async function loadLevelsData() {
+      const loadingEl = document.getElementById('loading-indicator');
+      const gridEl = document.getElementById('levels-grid');
+      try {
+        const res = await fetch(FIREBASE_DB_URL);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          levels = data.filter(Boolean);
+        }
+      } catch (err) { console.error(err); }
+      loadingEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+      renderLevelsGrid();
     }
 
-    function addItem(id, count = 1) {
-      for (let i = 0; i < hotbar.length; i++) {
-        if (hotbar[i] && hotbar[i].id === id) {
-          hotbar[i].count += count;
-          renderHotbar();
-          updateHandItem();
-          return true;
-        }
-      }
-      for (let i = 0; i < hotbar.length; i++) {
-        if (!hotbar[i]) {
-          hotbar[i] = { id, count };
-          renderHotbar();
-          updateHandItem();
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function removeItem(id, count = 1) {
-      for (let i = 0; i < hotbar.length; i++) {
-        if (hotbar[i] && hotbar[i].id === id) {
-          hotbar[i].count -= count;
-          if (hotbar[i].count <= 0) hotbar[i] = null;
-          renderHotbar();
-          updateHandItem();
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function renderHotbar() {
-      const el = document.getElementById('hotbar');
-      el.innerHTML = '';
-      hotbar.forEach((slot, idx) => {
-        const div = document.createElement('div');
-        div.className = 'slot' + (idx === selectedSlot ? ' active' : '');
-        div.innerHTML = `<span class="slot-key">${idx + 1}</span>`;
-        if (slot) {
-          const item = ITEMS[slot.id];
-          div.innerHTML += `
-            <div class="slot-icon" style="background:${item.color}"></div>
-            <span style="font-size:9px;margin-top:2px;">${item.name}</span>
-            ${slot.count > 1 ? `<span class="slot-count">${slot.count}</span>` : ''}
-          `;
-        }
-        el.appendChild(div);
-      });
-    }
-
-    function renderCrafting() {
-      const list = document.getElementById('recipes-list');
-      list.innerHTML = '';
-      RECIPES.forEach(rec => {
-        const canCraft = Object.entries(rec.req).every(([id, amt]) => getItemCount(id) >= amt);
-        const div = document.createElement('div');
-        div.className = 'recipe';
-        div.innerHTML = `
-          <div class="recipe-info"><b>${ITEMS[rec.out].name}</b><span>${rec.label}</span></div>
-          <button class="craft-btn" ${canCraft ? '' : 'disabled'}>Izgatavot</button>
+    function renderLevelsGrid() {
+      const gridEl = document.getElementById('levels-grid');
+      gridEl.innerHTML = levels.map((lvl) => {
+        const fallback = `https://placehold.co/800x600/e2e8f0/334155?text=${encodeURIComponent(lvl.title)}`;
+        const imgSrc = lvl.img && lvl.img.trim() ? lvl.img.trim() : fallback;
+        return `
+          <a href="${lvl.url || '#'}" class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all">
+            <div class="w-full aspect-[16/9] bg-slate-100 overflow-hidden">
+              <img src="${imgSrc}" onerror="this.onerror=null; this.src='${fallback}';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+            </div>
+            <div class="p-4 flex items-center justify-between">
+              <h2 class="font-semibold text-slate-900">${lvl.title}</h2>
+              <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </a>
         `;
-        div.querySelector('button').onclick = () => {
-          for (const [id, amt] of Object.entries(rec.req)) removeItem(id, amt);
-          addItem(rec.out, rec.outCount);
-          playSound('place');
-          renderCrafting();
-        };
-        list.appendChild(div);
-      });
+      }).join('');
     }
 
-    // ==========================================
-    // 5. HEALTH, HUNGER & PVP LOGIC
-    // ==========================================
-    let health = 20;
-    let hunger = 20;
-
-    function updateStatusBars() {
-      const hb = document.getElementById('health-bar');
-      const hub = document.getElementById('hunger-bar');
-      hb.innerHTML = '';
-      hub.innerHTML = '';
-      for (let i = 0; i < 10; i++) {
-        hb.innerHTML += `<span>${health >= (i + 1) * 2 ? '❤️' : (health === i * 2 + 1 ? '💔' : '🖤')}</span>`;
-        hub.innerHTML += `<span>${hunger >= (i + 1) * 2 ? '🍖' : '🦴'}</span>`;
+    // Admin konsoles vadība
+    document.getElementById('secret-logo').addEventListener('click', () => {
+      document.getElementById('console-modal').classList.remove('hidden');
+      if (isUnlocked) {
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('admin-view').classList.remove('hidden');
+        renderAdminList();
+      } else {
+        document.getElementById('auth-view').classList.remove('hidden');
+        document.getElementById('admin-view').classList.add('hidden');
       }
-    }
+    });
+    document.getElementById('close-modal').addEventListener('click', () => document.getElementById('console-modal').classList.add('hidden'));
 
-    function takeDamage(amount, attackerName = "Pasaule") {
-      health = Math.max(0, health - amount);
-      updateStatusBars();
-      playSound('hit');
-      const flash = document.getElementById('damage-flash');
-      flash.style.opacity = '1';
-      setTimeout(() => flash.style.opacity = '0', 180);
-
-      if (health <= 0) {
-        addChatMessage(`💀 ${myNickname} nomira (${attackerName})!`);
-        health = 20;
-        hunger = 20;
-        updateStatusBars();
-        playerPos.set(0.5, 22, 0.5);
-        velocity.set(0, 0, 0);
+    document.getElementById('auth-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pass = document.getElementById('pass-input').value.trim();
+      if (pass === SECRET_CODE) {
+        isUnlocked = true;
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('admin-view').classList.remove('hidden');
+        renderAdminList();
+      } else {
+        document.getElementById('admin-auth-error').classList.remove('hidden');
       }
+    });
+
+    function renderAdminList() {
+      document.getElementById('admin-levels-list').innerHTML = levels.map((lvl, idx) => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
+          <input type="text" value="${lvl.title}" onchange="levels[${idx}].title=this.value; saveLevelsDB();" class="w-full px-2 py-1 border rounded text-sm">
+          <input type="text" value="${lvl.url}" onchange="levels[${idx}].url=this.value; saveLevelsDB();" class="w-full px-2 py-1 border rounded text-xs">
+          <input type="text" value="${lvl.img}" onchange="levels[${idx}].img=this.value; saveLevelsDB();" class="w-full px-2 py-1 border rounded text-xs">
+          <button onclick="levels.splice(${idx},1); saveLevelsDB(); renderAdminList(); renderLevelsGrid();" class="text-xs text-red-600">Dzēst</button>
+        </div>
+      `).join('');
     }
 
-    // ==========================================
-    // 6. THREE.JS SCENE, SHADER ATMOSPHERE & ADVANCED GRAPHICS
-    // ==========================================
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xbfe3ff, 0.014);
+    window.saveLevelsDB = async function() {
+      await fetch(FIREBASE_DB_URL, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(levels) });
+      renderLevelsGrid();
+    }
 
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1000);
-    camera.rotation.order = 'YXZ';
-    scene.add(camera);
-
-    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game-canvas'), antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x445533, 0.6);
-    scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight(0xfff2d0, 1.0);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    Object.assign(sunLight.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 200 });
-    sunLight.shadow.camera.updateProjectionMatrix();
-    sunLight.shadow.bias = -0.0006;
-    sunLight.shadow.normalBias = 0.03;
-    scene.add(sunLight, sunLight.target);
-
-    // Procedural Sky Shader & Celestial Bodies
-    const skyU = { top: { value: new THREE.Color() }, bot: { value: new THREE.Color() } };
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(500, 24, 12),
-      new THREE.ShaderMaterial({
-        uniforms: skyU,
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-        vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform vec3 top, bot; varying float h; void main(){ gl_FragColor = vec4(mix(bot, top, clamp(pow(max(h, 0.0), 0.55), 0.0, 1.0)), 1.0); }'
-      })
-    );
-    sky.renderOrder = -3;
-    sky.frustumCulled = false;
-    scene.add(sky);
-
-    const createOrb = (color, size) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12), new THREE.MeshBasicMaterial({ color, fog: false }));
-      m.renderOrder = -2;
-      m.frustumCulled = false;
-      scene.add(m);
-      return m;
+    // --- PYTHON REDAKTORA UN FIREBASE KONTA LOGIKA ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyCNqymxyT3pQuYSMDVReyPggyyKleovjdU",
+      authDomain: "chat-f5a23.firebaseapp.com",
+      databaseURL: "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "chat-f5a23"
     };
-    const sunMesh = createOrb(0xfff2b0, 22);
-    const moonMesh = createOrb(0xdde6ff, 14);
-
-    const sp = new Float32Array(900);
-    for (let i = 0; i < 300; i++) {
-      const a = Math.random() * 6.283, b = Math.acos(Math.random() * 2 - 1);
-      sp.set([450 * Math.sin(b) * Math.cos(a), Math.abs(450 * Math.cos(b)), 450 * Math.sin(b) * Math.sin(a)], i * 3);
-    }
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false }));
-    stars.frustumCulled = false;
-    scene.add(stars);
-
-    const cDay = [new THREE.Color(0x4a90e2), new THREE.Color(0xbfe3ff)];
-    const cDusk = [new THREE.Color(0x3a3a7a), new THREE.Color(0xff9a5a)];
-    const cNight = [new THREE.Color(0x03050f), new THREE.Color(0x0b1228)];
-    const smoothStep = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-    let worldT = 0;
-    const DAY_LENGTH = 360;
-
-    function updateSky(dt) {
-      worldT += dt;
-      const a = (worldT % DAY_LENGTH) / DAY_LENGTH * Math.PI * 2 + 0.5;
-      const sa = Math.sin(a);
-      const dir = new THREE.Vector3(Math.cos(a), sa, 0.3).normalize();
-      const df = smoothStep(-0.1, 0.25, sa);
-      const dusk = Math.max(0, 1 - Math.abs(sa) / 0.28);
-
-      skyU.top.value.copy(cNight[0]).lerp(cDay[0], df).lerp(cDusk[0], dusk * 0.6);
-      skyU.bot.value.copy(cNight[1]).lerp(cDay[1], df).lerp(cDusk[1], dusk * 0.75);
-      scene.fog.color.copy(skyU.bot.value);
-      hemiLight.color.copy(skyU.top.value).lerp(new THREE.Color(0xffffff), 0.5);
-      hemiLight.intensity = 0.22 + 0.5 * df;
-
-      const L = sa >= 0 ? dir : dir.clone().negate();
-      sunLight.color.set(sa >= 0 ? 0xfff0d0 : 0x8fa8ff).lerp(new THREE.Color(0xff9a50), dusk * 0.5);
-      sunLight.intensity = 0.15 + Math.abs(sa) * 0.2 + 0.95 * df * Math.min(1, Math.abs(sa) * 4);
-      sunLight.target.position.copy(playerPos);
-      sunLight.position.copy(playerPos).addScaledVector(L, 70);
-
-      sunMesh.position.copy(camera.position).addScaledVector(dir, 420);
-      moonMesh.position.copy(camera.position).addScaledVector(dir, -420);
-      sky.position.copy(camera.position);
-      stars.position.copy(camera.position);
-      stars.material.opacity = 1 - df;
-
-      const timeLabel = sa >= 0 ? 'Diena' : 'Nakts';
-      const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
-      const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
-      document.getElementById('chunk-info').innerText = `Čunks: ${pcx}, ${pcz} | ${timeLabel}`;
-    }
-
-    // First person hand
-    const handGroup = new THREE.Group();
-    handGroup.position.set(0.38, -0.32, -0.55);
-    camera.add(handGroup);
-    let handSwing = 0;
-
-    function updateHandItem() {
-      while (handGroup.children.length > 0) handGroup.remove(handGroup.children[0]);
-      const slot = hotbar[selectedSlot];
-      if (!slot) {
-        const arm = new THREE.Mesh(
-          new THREE.BoxGeometry(0.14, 0.14, 0.45),
-          new THREE.MeshStandardMaterial({ color: 0xfdba74 })
-        );
-        arm.rotation.set(0.2, -0.2, 0);
-        handGroup.add(arm);
-      } else if (ITEMS[slot.id].isBlock) {
-        const blockMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(0.24, 0.24, 0.24),
-          materials[slot.id]
-        );
-        blockMesh.rotation.set(0.2, 0.6, 0);
-        handGroup.add(blockMesh);
-      } else {
-        const toolMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(0.06, 0.38, 0.06),
-          new THREE.MeshStandardMaterial({ color: ITEMS[slot.id].color })
-        );
-        toolMesh.rotation.set(-0.35, 0.2, 0.2);
-        handGroup.add(toolMesh);
-      }
-    }
-
-    const highlightBox = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.012, 1.012, 1.012)),
-      new THREE.LineBasicMaterial({ color: 0x000000 })
-    );
-    highlightBox.visible = false;
-    scene.add(highlightBox);
-
-    // Particle System
-    const MP = 700, pp = new Float32Array(MP * 3).fill(-999), pc = new Float32Array(MP * 3), pv = new Float32Array(MP * 3), pl = new Float32Array(MP); let pi = 0;
-    const pg = new THREE.BufferGeometry();
-    pg.setAttribute('position', new THREE.BufferAttribute(pp, 3).setUsage(THREE.DynamicDrawUsage));
-    pg.setAttribute('color', new THREE.BufferAttribute(pc, 3));
-    const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.13, vertexColors: true }));
-    pts.frustumCulled = false;
-    scene.add(pts);
-
-    function emitParticles(x, y, z, colHex, n, spd) {
-      const c = new THREE.Color(colHex);
-      for (let k = 0; k < n; k++) {
-        const i = pi++ % MP, r = Math.random;
-        pp.set([x + (r() - 0.5) * 0.8, y + (r() - 0.5) * 0.8, z + (r() - 0.5) * 0.8], i * 3);
-        pv.set([(r() - 0.5) * spd, r() * spd, (r() - 0.5) * spd], i * 3);
-        pc.set([c.r * (0.7 + r() * 0.5), c.g * (0.7 + r() * 0.5), c.b * (0.7 + r() * 0.5)], i * 3);
-        pl[i] = 0.5 + r() * 0.7;
-      }
-      pg.attributes.color.needsUpdate = true;
-    }
-    const puff = n => emitParticles(playerPos.x, playerPos.y + 0.1, playerPos.z, 0xcfc8b8, n * 6, 2.5);
-
-    function updParticles(dt) {
-      for (let i = 0; i < MP; i++) {
-        if (pl[i] > 0) {
-          pl[i] -= dt;
-          pv[i * 3 + 1] -= 18 * dt;
-          pp[i * 3] += pv[i * 3] * dt;
-          pp[i * 3 + 1] += pv[i * 3 + 1] * dt;
-          pp[i * 3 + 2] += pv[i * 3 + 2] * dt;
-        } else {
-          pp[i * 3 + 1] = -999;
-        }
-      }
-      pg.attributes.position.needsUpdate = true;
-    }
-
-    // ==========================================
-    // 7. INFINITE CHUNK WORLD GENERATION
-    // ==========================================
-    const CHUNK_SIZE = 12;
-    const RENDER_DISTANCE = 3;
-    const loadedChunks = new Map();
-    const worldBlocks = new Map();
-    const modifiedBlocks = {};
-    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-
-    function pseudoNoise(x, z) {
-      const n1 = Math.sin(x * 0.07) * Math.cos(z * 0.07) * 5;
-      const n2 = Math.sin(x * 0.16 + z * 0.14) * 2.5;
-      return Math.floor(n1 + n2 + 8);
-    }
-
-    function createBlockMesh(x, y, z, type, parentGroup) {
-      const key = `${x},${y},${z}`;
-      if (worldBlocks.has(key)) return;
-      const mat = materials[type];
-      const mesh = new THREE.Mesh(boxGeo, mat);
-      mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
-      mesh.castShadow = (type !== 'glass');
-      mesh.receiveShadow = true;
-      mesh.userData = { bx: x, by: y, bz: z, type };
-      parentGroup.add(mesh);
-      worldBlocks.set(key, { type, mesh });
-    }
-
-    function removeBlockAt(x, y, z) {
-      const key = `${x},${y},${z}`;
-      const entry = worldBlocks.get(key);
-      if (entry) {
-        if (entry.mesh.parent) entry.mesh.parent.remove(entry.mesh);
-        worldBlocks.delete(key);
-      }
-    }
-
-    function generateChunk(cx, cz) {
-      const chunkKey = `${cx},${cz}`;
-      if (loadedChunks.has(chunkKey)) return;
-
-      const group = new THREE.Group();
-      scene.add(group);
-      loadedChunks.set(chunkKey, group);
-
-      const startX = cx * CHUNK_SIZE;
-      const startZ = cz * CHUNK_SIZE;
-
-      for (let dx = 0; dx < CHUNK_SIZE; dx++) {
-        for (let dz = 0; dz < CHUNK_SIZE; dz++) {
-          const x = startX + dx;
-          const z = startZ + dz;
-          const height = pseudoNoise(x, z);
-
-          for (let y = height - 3; y <= height; y++) {
-            const key = `${x},${y},${z}`;
-            if (modifiedBlocks[key] !== undefined) {
-              if (modifiedBlocks[key] !== 'air') {
-                createBlockMesh(x, y, z, modifiedBlocks[key], group);
-              }
-              continue;
-            }
-            let type = 'stone';
-            if (y === height) {
-              type = height <= 4 ? 'sand' : 'grass';
-            } else if (y >= height - 2) {
-              type = height <= 4 ? 'sand' : 'dirt';
-            }
-            createBlockMesh(x, y, z, type, group);
-          }
-
-          const treeHash = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
-          if (height > 4 && treeHash < 0.015 && dx > 1 && dx < CHUNK_SIZE - 2 && dz > 1 && dz < CHUNK_SIZE - 2) {
-            for (let ty = 1; ty <= 4; ty++) {
-              const tKey = `${x},${height + ty},${z}`;
-              if (modifiedBlocks[tKey] === undefined) {
-                createBlockMesh(x, height + ty, z, 'wood', group);
-              }
-            }
-            for (let lx = -1; lx <= 1; lx++) {
-              for (let lz = -1; lz <= 1; lz++) {
-                for (let ly = 4; ly <= 5; ly++) {
-                  if (lx === 0 && lz === 0 && ly === 4) continue;
-                  const lKey = `${x + lx},${height + ly},${z + lz}`;
-                  if (modifiedBlocks[lKey] === undefined) {
-                    createBlockMesh(x + lx, height + ly, z + lz, 'leaves', group);
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-
-      for (const [key, type] of Object.entries(modifiedBlocks)) {
-        if (type === 'air') continue;
-        const [bx, by, bz] = key.split(',').map(Number);
-        if (Math.floor(bx / CHUNK_SIZE) === cx && Math.floor(bz / CHUNK_SIZE) === cz) {
-          createBlockMesh(bx, by, bz, type, group);
-        }
-      }
-    }
-
-    function unloadFarChunks(pcx, pcz) {
-      for (const [chunkKey, group] of loadedChunks.entries()) {
-        const [cx, cz] = chunkKey.split(',').map(Number);
-        if (Math.abs(cx - pcx) > RENDER_DISTANCE + 1 || Math.abs(cz - pcz) > RENDER_DISTANCE + 1) {
-          group.children.forEach(mesh => {
-            const { bx, by, bz } = mesh.userData;
-            worldBlocks.delete(`${bx},${by},${bz}`);
-          });
-          scene.remove(group);
-          loadedChunks.delete(chunkKey);
-        }
-      }
-    }
-
-    function updateChunks() {
-      const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
-      const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
-
-      for (let dx = -RENDER_DISTANCE; dx <= RENDER_DISTANCE; dx++) {
-        for (let dz = -RENDER_DISTANCE; dz <= RENDER_DISTANCE; dz++) {
-          generateChunk(pcx + dx, pcz + dz);
-        }
-      }
-      unloadFarChunks(pcx, pcz);
-    }
-
-    // ==========================================
-    // 8. PLAYER PHYSICS & W/A/S/D MOVEMENT
-    // ==========================================
-    const playerPos = new THREE.Vector3(0.5, 18, 0.5);
-    const velocity = new THREE.Vector3(0, 0, 0);
-    const PLAYER_WIDTH = 0.6;
-    const PLAYER_HEIGHT = 1.75;
-    const EYE_HEIGHT = 1.6;
-
-    let yaw = 0;
-    let pitch = 0;
-    let onGround = false;
-    let fallStartY = null;
-
-    const keys = {};
-    let isPointerLocked = false;
-    let isCraftingOpen = false;
-    let isChatOpen = false;
-
-    function checkCollision(pos) {
-      const hw = PLAYER_WIDTH / 2;
-      const minX = pos.x - hw, maxX = pos.x + hw;
-      const minY = pos.y,      maxY = pos.y + PLAYER_HEIGHT;
-      const minZ = pos.z - hw, maxZ = pos.z + hw;
-
-      for (let x = Math.floor(minX); x <= Math.floor(maxX); x++) {
-        for (let y = Math.floor(minY); y <= Math.floor(maxY); y++) {
-          for (let z = Math.floor(minZ); z <= Math.floor(maxZ); z++) {
-            if (worldBlocks.has(`${x},${y},${z}`)) return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    function updatePhysics(dt) {
-      const sprinting = keys['ShiftLeft'] && !isChatOpen && !isCraftingOpen;
-      const speed = sprinting ? 8.2 : 5.2;
-
-      const targetFov = sprinting ? 84 : 75;
-      camera.fov += (targetFov - camera.fov) * 0.15;
-      camera.updateProjectionMatrix();
-
-      const forwardX = -Math.sin(yaw);
-      const forwardZ = -Math.cos(yaw);
-      const rightX = Math.cos(yaw);
-      const rightZ = -Math.sin(yaw);
-
-      let moveX = 0;
-      let moveZ = 0;
-
-      if (!isChatOpen && !isCraftingOpen) {
-        if (keys['KeyW']) { moveX += forwardX; moveZ += forwardZ; }
-        if (keys['KeyS']) { moveX -= forwardX; moveZ -= forwardZ; }
-        if (keys['KeyD']) { moveX += rightX;   moveZ += rightZ; }
-        if (keys['KeyA']) { moveX -= rightX;   moveZ -= rightZ; }
-      }
-
-      const len = Math.hypot(moveX, moveZ);
-      if (len > 0) {
-        moveX = (moveX / len) * speed;
-        moveZ = (moveZ / len) * speed;
-      }
-
-      playerPos.x += moveX * dt;
-      if (checkCollision(playerPos)) playerPos.x -= moveX * dt;
-
-      playerPos.z += moveZ * dt;
-      if (checkCollision(playerPos)) playerPos.z -= moveZ * dt;
-
-      if (!isChatOpen && !isCraftingOpen && keys['Space'] && onGround) {
-        velocity.y = 8.4;
-        onGround = false;
-        puff(1);
-      }
-
-      velocity.y -= 22.0 * dt;
-      playerPos.y += velocity.y * dt;
-
-      if (checkCollision(playerPos)) {
-        if (velocity.y < 0) {
-          if (fallStartY !== null) {
-            const fallDist = fallStartY - playerPos.y;
-            if (fallDist > 4.5) {
-              takeDamage(Math.floor((fallDist - 3.5) * 2), "Kritiens");
-              puff(2);
-            }
-            fallStartY = null;
-          }
-          onGround = true;
-        }
-        playerPos.y -= velocity.y * dt;
-        velocity.y = 0;
-      } else {
-        if (onGround && velocity.y < 0) fallStartY = playerPos.y;
-        onGround = false;
-      }
-
-      if (playerPos.y < -25) takeDamage(20, "Bezdibenis");
-
-      camera.position.set(playerPos.x, playerPos.y + EYE_HEIGHT, playerPos.z);
-      camera.rotation.y = yaw;
-      camera.rotation.x = pitch;
-
-      if (handSwing > 0) {
-        handSwing = Math.max(0, handSwing - dt * 5);
-        handGroup.rotation.x = -Math.sin(handSwing * Math.PI) * 0.9;
-      } else {
-        handGroup.rotation.x = 0;
-      }
-
-      document.getElementById('coords').innerText =
-        `XYZ: ${playerPos.x.toFixed(1)} / ${playerPos.y.toFixed(1)} / ${playerPos.z.toFixed(1)}`;
-    }
-
-    // ==========================================
-    // 9. MULTIPLAYER SYNC (FIREBASE RTDB)
-    // ==========================================
-    const remotePlayers = {};
-
-    function createRemoteAvatar(id, data) {
-      const group = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({ color: data.color || '#3b82f6' });
-      const headMat = new THREE.MeshStandardMaterial({ color: '#fde047' });
-
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.0, 0.35), bodyMat);
-      body.position.y = 0.85;
-      body.castShadow = true;
-      group.add(body);
-
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), headMat);
-      head.position.y = 1.58;
-      head.castShadow = true;
-      group.add(head);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = 256; canvas.height = 64;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = 'rgba(15,23,42,0.7)';
-      ctx.fillRect(16, 12, 224, 40);
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.fillText(data.nickname || 'Spēlētājs', 128, 41);
-
-      const spriteTex = new THREE.CanvasTexture(canvas);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTex }));
-      sprite.position.y = 2.15;
-      sprite.scale.set(1.8, 0.45, 1);
-      group.add(sprite);
-
-      group.traverse(child => { child.userData.pvpPlayerId = id; });
-
-      scene.add(group);
-      remotePlayers[id] = {
-        mesh: group,
-        bodyMesh: body,
-        targetPos: new THREE.Vector3(data.x || 0, data.y || 15, data.z || 0),
-        targetYaw: data.ry || 0,
-        data
-      };
-    }
-
-    function initMultiplayer() {
-      const myRef = db.ref(`players/${playerId}`);
-      myRef.onDisconnect().remove();
-
-      const applyWorldBlock = snap => {
-        const key = snap.key.replace(/_/g, ',');
-        const val = snap.val();
-        modifiedBlocks[key] = val;
-        const [x, y, z] = key.split(',').map(Number);
-        removeBlockAt(x, y, z);
-        if (val !== 'air') {
-          const cx = Math.floor(x / CHUNK_SIZE);
-          const cz = Math.floor(z / CHUNK_SIZE);
-          const group = loadedChunks.get(`${cx},${cz}`);
-          if (group) createBlockMesh(x, y, z, val, group);
-        }
-      };
-
-      db.ref('world/blocks').on('child_added', applyWorldBlock);
-      db.ref('world/blocks').on('child_changed', applyWorldBlock);
-
-      db.ref('players').on('value', snap => {
-        const all = snap.val() || {};
-        const listEl = document.getElementById('players-container');
-        listEl.innerHTML = '';
-        let count = 0;
-
-        for (const [id, p] of Object.entries(all)) {
-          count++;
-          const row = document.createElement('div');
-          row.className = 'player-entry';
-          row.innerHTML = `<span class="player-dot" style="background:${p.color || '#fff'};color:${p.color || '#fff'}"></span><span>${p.nickname}</span>`;
-          listEl.appendChild(row);
-
-          if (id === playerId) continue;
-          if (!remotePlayers[id]) {
-            createRemoteAvatar(id, p);
-          } else {
-            remotePlayers[id].targetPos.set(p.x, p.y, p.z);
-            remotePlayers[id].targetYaw = p.ry || 0;
-            remotePlayers[id].data = p;
-          }
-        }
-        document.getElementById('online-count').innerText = count;
-
-        for (const id of Object.keys(remotePlayers)) {
-          if (!all[id]) {
-            scene.remove(remotePlayers[id].mesh);
-            delete remotePlayers[id];
-          }
-        }
-      });
-
-      db.ref(`pvpHits/${playerId}`).on('child_added', snap => {
-        const hit = snap.val();
-        snap.ref.remove();
-        if (hit && hit.damage) takeDamage(hit.damage, hit.from || "Spēlētājs");
-      });
-
-      db.ref('chat').limitToLast(15).on('child_added', snap => {
-        const msg = snap.val();
-        if (msg) addChatMessage(`<b>${msg.name}:</b> ${msg.text}`);
-      });
-
-      setInterval(() => {
-        if (!gameStarted) return;
-        myRef.set({
-          nickname: myNickname,
-          color: myColor,
-          x: Number(playerPos.x.toFixed(2)),
-          y: Number(playerPos.y.toFixed(2)),
-          z: Number(playerPos.z.toFixed(2)),
-          ry: Number(yaw.toFixed(2))
-        });
-      }, 65);
-    }
-
-    function addChatMessage(html) {
-      const box = document.getElementById('chat-messages');
-      const div = document.createElement('div');
-      div.className = 'chat-msg';
-      div.innerHTML = html;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    // ==========================================
-    // 10. RAYCASTING (MINE, BUILD & PVP)
-    // ==========================================
-    const raycaster = new THREE.Raycaster();
-    raycaster.far = 6.0;
-
-    function performPrimaryAction() {
-      handSwing = 1.0;
-      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-
-      const playerMeshes = Object.values(remotePlayers).map(p => p.mesh);
-      const playerHits = raycaster.intersectObjects(playerMeshes, true);
-      if (playerHits.length > 0 && playerHits[0].distance <= 4.2) {
-        const targetId = playerHits[0].object.userData.pvpPlayerId;
-        if (targetId && remotePlayers[targetId]) {
-          const activeSlot = hotbar[selectedSlot];
-          const dmg = (activeSlot && ITEMS[activeSlot.id]?.damage) ? ITEMS[activeSlot.id].damage : 2;
-          db.ref(`pvpHits/${targetId}`).push({ from: myNickname, damage: dmg });
-          playSound('hit');
-
-          const rp = remotePlayers[targetId];
-          const origColor = rp.data.color || '#3b82f6';
-          rp.bodyMesh.material.color.set('#ef4444');
-          setTimeout(() => rp.bodyMesh.material.color.set(origColor), 180);
-          return;
-        }
-      }
-
-      const blockMeshes = Array.from(worldBlocks.values()).map(v => v.mesh);
-      const hits = raycaster.intersectObjects(blockMeshes, false);
-      if (hits.length > 0) {
-        const { bx, by, bz, type } = hits[0].object.userData;
-        const dbKey = `${bx}_${by}_${bz}`;
-        db.ref(`world/blocks/${dbKey}`).set('air');
-        addItem(type, 1);
-        emitParticles(bx + 0.5, by + 0.5, bz + 0.5, ITEMS[type]?.color || '#ffffff', 16, 3);
-        playSound('break');
-      }
-    }
-
-    function performSecondaryAction() {
-      const activeSlot = hotbar[selectedSlot];
-      if (!activeSlot || !ITEMS[activeSlot.id]?.isBlock) return;
-
-      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-      const blockMeshes = Array.from(worldBlocks.values()).map(v => v.mesh);
-      const hits = raycaster.intersectObjects(blockMeshes, false);
-      if (hits.length > 0) {
-        const hit = hits[0];
-        const nx = hit.object.userData.bx + Math.round(hit.face.normal.x);
-        const ny = hit.object.userData.by + Math.round(hit.face.normal.y);
-        const nz = hit.object.userData.bz + Math.round(hit.face.normal.z);
-
-        const key = `${nx},${ny},${nz}`;
-        if (!worldBlocks.has(key)) {
-          worldBlocks.set(key, true);
-          const overlapsPlayer = checkCollision(playerPos);
-          worldBlocks.delete(key);
-          if (overlapsPlayer) return;
-
-          handSwing = 1.0;
-          const dbKey = `${nx}_${ny}_${nz}`;
-          db.ref(`world/blocks/${dbKey}`).set(activeSlot.id);
-          removeItem(activeSlot.id, 1);
-          playSound('place');
-        }
-      }
-    }
-
-    // ==========================================
-    // 11. CONTROLS & EVENTS
-    // ==========================================
-    const canvas = document.getElementById('game-canvas');
-
-    document.addEventListener('pointerlockchange', () => {
-      isPointerLocked = document.pointerLockElement === canvas;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const rtdb = getDatabase(app);
+
+    let currentUser = null;
+    let files = JSON.parse(localStorage.getItem("pylv_files") || "null") || { "darbs_1.py": "print('Sveika pasaule!')" };
+    let activeFile = Object.keys(files)[0];
+
+    const editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
+      mode: "python", lineNumbers: true, autoCloseBrackets: true, matchBrackets: true
     });
+    editor.setValue(files[activeFile]);
+    editor.on("change", () => { files[activeFile] = editor.getValue(); localStorage.setItem("pylv_files", JSON.stringify(files)); });
 
-    canvas.addEventListener('click', () => {
-      if (gameStarted && !isCraftingOpen && !isChatOpen && !isPointerLocked) {
-        canvas.requestPointerLock();
+    window.switchFile = (name) => { activeFile = name; editor.setValue(files[name]); renderTabs(); };
+    window.createNewFile = () => {
+      let name = `darbs_${Object.keys(files).length + 1}.py`;
+      files[name] = `# ${name}\n`;
+      switchFile(name);
+    };
+    function renderTabs() {
+      document.getElementById("tabs-bar").innerHTML = Object.keys(files).map(name => `
+        <div class="tab ${name === activeFile ? 'active' : ''}" onclick="switchFile('${name}')"><span>${name}</span></div>
+      `).join('');
+    }
+    renderTabs();
+
+    let pyodide = null;
+    async function initPython() {
+      pyodide = await loadPyodide();
+      document.getElementById("py-dot").classList.add("ready");
+      document.getElementById("run-btn").disabled = false;
+    }
+    initPython();
+
+    window.runCode = async function() {
+      if (!pyodide) return;
+      document.getElementById("console-output").innerHTML = "";
+      pyodide.setStdout({ batched: (msg) => {
+        document.getElementById("console-output").innerHTML += msg + "\n";
+      }});
+      try { await pyodide.runPythonAsync(files[activeFile]); } catch(e) { document.getElementById("console-output").innerHTML += e; }
+    };
+
+    window.openAccountModal = () => document.getElementById("account-modal").classList.add("open");
+    window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+    window.continueOffline = () => closeModal("account-modal");
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        closeModal("account-modal");
+        document.getElementById("account-btn").innerHTML = `🟢 ${user.email.split('@')[0]}`;
       }
     });
 
-    document.addEventListener('mousemove', e => {
-      if (!isPointerLocked) return;
-      const sensitivity = 0.0022;
-      yaw -= e.movementX * sensitivity;
-      pitch -= e.movementY * sensitivity;
-      pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, pitch));
-    });
+    window.handleFirebaseLogin = async function() {
+      const email = document.getElementById("auth-email").value;
+      const pass = document.getElementById("auth-pass").value;
+      try { await signInWithEmailAndPassword(auth, email, pass); } catch(e) { alert(e.message); }
+    };
+    window.handleFirebaseLogout = async function() { await signOut(auth); location.reload(); };
 
-    document.addEventListener('mousedown', e => {
-      if (!isPointerLocked || isCraftingOpen || isChatOpen) return;
-      if (e.button === 0) performPrimaryAction();
-      if (e.button === 2) performSecondaryAction();
-    });
-
-    document.addEventListener('contextmenu', e => e.preventDefault());
-
-    document.addEventListener('wheel', e => {
-      if (!gameStarted || isCraftingOpen || isChatOpen) return;
-      selectedSlot = (selectedSlot + (e.deltaY > 0 ? 1 : -1) + 9) % 9;
-      renderHotbar();
-      updateHandItem();
-    });
-
-    document.addEventListener('keydown', e => {
-      keys[e.code] = true;
-      if (!gameStarted) return;
-
-      if (e.code.startsWith('Digit') && !isChatOpen) {
-        const num = parseInt(e.code.replace('Digit', ''), 10);
-        if (num >= 1 && num <= 9) {
-          selectedSlot = num - 1;
-          renderHotbar();
-          updateHandItem();
-        }
-      }
-
-      if (e.code === 'KeyE' && !isChatOpen) {
-        isCraftingOpen = !isCraftingOpen;
-        const modal = document.getElementById('crafting-modal');
-        modal.style.display = isCraftingOpen ? 'flex' : 'none';
-        if (isCraftingOpen) {
-          document.exitPointerLock();
-          renderCrafting();
-        } else {
-          canvas.requestPointerLock();
-        }
-      }
-
-      if (e.code === 'KeyT' && !isChatOpen && !isCraftingOpen) {
-        e.preventDefault();
-        isChatOpen = true;
-        document.exitPointerLock();
-        const chatInput = document.getElementById('chat-input');
-        chatInput.style.display = 'block';
-        chatInput.focus();
-      }
-    });
-
-    document.addEventListener('keyup', e => {
-      keys[e.code] = false;
-    });
-
-    document.getElementById('chat-input').addEventListener('keydown', e => {
-      if (e.code === 'Enter') {
-        const text = e.target.value.trim();
-        if (text) db.ref('chat').push({ name: myNickname, text });
-        e.target.value = '';
-        e.target.style.display = 'none';
-        isChatOpen = false;
-        canvas.requestPointerLock();
-      } else if (e.code === 'Escape') {
-        e.target.value = '';
-        e.target.style.display = 'none';
-        isChatOpen = false;
-        canvas.requestPointerLock();
-      }
-    });
-
-    document.querySelectorAll('.color-opt').forEach(opt => {
-      opt.addEventListener('click', () => {
-        document.querySelectorAll('.color-opt').forEach(o => o.classList.remove('selected'));
-        opt.classList.add('selected');
-        myColor = opt.dataset.color;
-      });
-    });
-
-    document.getElementById('play-btn').addEventListener('click', () => {
-      const input = document.getElementById('nickname-input').value.trim();
-      myNickname = input || ("Spēlētājs_" + Math.floor(Math.random() * 999));
-      document.getElementById('login-screen').style.display = 'none';
-      gameStarted = true;
-      renderHotbar();
-      updateHandItem();
-      updateStatusBars();
-      updateSky(0.016);
-      updateChunks();
-      initMultiplayer();
-      canvas.requestPointerLock();
-    });
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // ==========================================
-    // 12. MAIN 60 FPS GAME LOOP
-    // ==========================================
-    let lastTime = performance.now();
-    let frameCount = 0;
-    let fpsTimer = 0;
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      frameCount++;
-      fpsTimer += dt;
-      if (fpsTimer >= 1.0) {
-        document.getElementById('fps-counter').innerText = `FPS: ${frameCount}`;
-        frameCount = 0;
-        fpsTimer = 0;
-      }
-
-      if (gameStarted) {
-        updatePhysics(dt);
-        updateSky(dt);
-        updateChunks();
-
-        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-        const blockMeshes = Array.from(worldBlocks.values()).map(v => v.mesh);
-        const hits = raycaster.intersectObjects(blockMeshes, false);
-        if (hits.length > 0) {
-          const { bx, by, bz } = hits[0].object.userData;
-          highlightBox.position.set(bx + 0.5, by + 0.5, bz + 0.5);
-          highlightBox.visible = true;
-        } else {
-          highlightBox.visible = false;
-        }
-
-        updParticles(dt);
-
-        for (const rp of Object.values(remotePlayers)) {
-          rp.mesh.position.lerp(rp.targetPos, 0.2);
-          rp.mesh.rotation.y = rp.targetYaw;
-        }
-      } else {
-        const a = now / 9000;
-        camera.position.set(W_HALF = 48 + Math.cos(a) * 50, 34, 48 + Math.sin(a) * 50);
-        camera.lookAt(48, 12, 48);
-        camera.fov = 60;
-        camera.updateProjectionMatrix();
-      }
-
-      renderer.render(scene, camera);
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2500);
     }
 
-    requestAnimationFrame(animate);
+    // Sākotnējā maršrutēšanas pārbaude lapas ielādes brīdī
+    handleRouting();
   </script>
 </body>
 </html>
