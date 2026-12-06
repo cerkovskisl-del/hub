@@ -59,10 +59,18 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);height:100dv
 .CodeMirror-gutters{background:var(--bg);border-right:1px solid var(--border)}
 .CodeMirror-linenumber{color:var(--muted)}.CodeMirror-cursor{border-left:2px solid var(--accent)}
 .CodeMirror-activeline-background{background:rgba(125,125,140,.08)}
-.cm-s-default .cm-keyword{color:#c084fc}.cm-s-default .cm-builtin{color:#38bdf8}.cm-s-default .cm-def{color:#60a5fa}
-.cm-s-default .cm-string{color:#4ade80}.cm-s-default .cm-number{color:#fb923c}.cm-s-default .cm-comment{color:#64748b;font-style:italic}
+:root{--k:#c084fc;--b:#38bdf8;--d:#60a5fa;--s:#4ade80;--n:#fb923c;--c:#64748b}
+[data-theme=light]{--k:#7c3aed;--b:#0369a1;--d:#2563eb;--s:#15803d;--n:#c2410c;--c:#94a3b8}
+[data-syn=dracula]{--bg:#282a36;--surface:#21222c;--hover:#343746;--border:#44475a;--text:#f8f8f2;--muted:#8b93b8;--accent:#bd93f9;--k:#ff79c6;--b:#8be9fd;--d:#50fa7b;--s:#f1fa8c;--n:#bd93f9;--c:#6272a4}
+[data-syn=monokai]{--bg:#272822;--surface:#1e1f1c;--hover:#33342d;--border:#49483e;--text:#f8f8f2;--muted:#908f85;--accent:#a6e22e;--k:#f92672;--b:#66d9ef;--d:#a6e22e;--s:#e6db74;--n:#ae81ff;--c:#75715e}
+[data-syn=nord]{--bg:#2e3440;--surface:#272c36;--hover:#3b4252;--border:#434c5e;--text:#eceff4;--muted:#8d97ab;--accent:#88c0d0;--k:#81a1c1;--b:#8fbcbb;--d:#88c0d0;--s:#a3be8c;--n:#b48ead;--c:#616e88}
+[data-syn=solarized]{--bg:#002b36;--surface:#073642;--hover:#0b4350;--border:#18505d;--text:#eee8d5;--muted:#839496;--accent:#268bd2;--k:#859900;--b:#2aa198;--d:#268bd2;--s:#2aa198;--n:#d33682;--c:#586e75}
+.cm-s-default .cm-keyword{color:var(--k)}.cm-s-default .cm-builtin{color:var(--b)}.cm-s-default .cm-def{color:var(--d)}
+.cm-s-default .cm-string{color:var(--s)}.cm-s-default .cm-number{color:var(--n)}.cm-s-default .cm-comment{color:var(--c);font-style:italic}
+.CodeMirror-selected{background:rgba(125,125,140,.35)!important}.CodeMirror-focused .CodeMirror-selected{background:rgba(59,130,246,.35)!important}
 div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:1px solid var(--border)}.CodeMirror-dialog input{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px 6px;outline:none}.CodeMirror-foldgutter-open,.CodeMirror-foldgutter-folded{color:var(--muted)}.CodeMirror-foldmarker{color:var(--accent);text-shadow:none}
 .errline{background:rgba(239,68,68,.18)}.CodeMirror-hints{background:var(--surface);border:1px solid var(--border);font-family:var(--mono);z-index:300;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}.CodeMirror-hint{color:var(--text);padding:2px 10px}li.CodeMirror-hint-active{background:var(--accent);color:#fff}
+@media(max-width:760px){.workspace{flex-direction:column}.editor-pane{width:100%!important;min-width:0;flex:1 1 50%;min-height:0}.console-pane{min-width:0;flex:1 1 40%;min-height:0}.resizer{display:none}#st-left{display:none}.topbar{gap:6px}}
 #editor-wrap{flex:1;min-height:0;display:flex}#editor-wrap .CodeMirror{width:100%}
 #out{flex:1;padding:14px;overflow-y:auto;font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word}
 .err{color:var(--red)}.sys{color:var(--muted);font-size:12px}
@@ -90,7 +98,7 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
       <button class="secret" onclick="openLevelsPage()" title="Līmeņi"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px"></i></button></div>
     <div class="tabs" id="tabs"></div>
     <button class="btn" onclick="createNewFile()">+ <span data-i="new">Darbs</span></button>
-    <select id="examples" class="btn" onchange="loadExample(this.value);this.value=''"><option value="" data-i="ex">Piemēri...</option><option value="hello">Sveika, pasaule</option><option value="vars">Mainīgie</option><option value="loop">Cikli</option><option value="func">Funkcijas</option></select>
+    <select id="examples" class="btn" onchange="loadExample(this.value);this.value=''"><option value="" data-i="ex">Piemēri...</option><option value="hello">Sveika, pasaule</option><option value="vars">Mainīgie</option><option value="loop">Cikli</option><option value="func">Funkcijas</option><option value="class">Klases</option><option value="plot">Grafiks (matplotlib)</option></select>
     <button class="btn" onclick="openModal('pkg-modal')" data-i="pkg">Pakotnes</button>
     <button class="btn" id="lang-btn" onclick="toggleLanguage()">EN</button>
     <button class="btn" id="account-btn" onclick="openModal('account-modal')">🔒 <span data-i="acc">Konts</span></button>
@@ -99,7 +107,7 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
   <main class="workspace" id="workspace">
     <section class="editor-pane" id="editor-pane">
       <div class="ph"><span id="fname">darbs_1.py</span>
-        <div style="display:flex;gap:12px"><span onclick="upload()" data-i="up">Augšupielādēt</span><span onclick="shareCode()" title="Nokopē saiti ar kodu">Kopīgot</span><span onclick="toggleWrap()" title="Vārdu pārnese">Pārnese</span><span onclick="fontSize(-1)" title="Mazāks fonts">A−</span><span onclick="fontSize(1)" title="Lielāks fonts">A+</span><span onclick="downloadActiveFile()">.PY</span><span onclick="downloadZip()">ZIP</span><span onclick="toggleTheme()" data-i="theme">Tēma</span></div></div>
+        <div style="display:flex;gap:12px"><span onclick="upload()" data-i="up">Augšupielādēt</span><span onclick="shareCode()" title="Nokopē saiti ar kodu">Kopīgot</span><span onclick="toggleWrap()" title="Vārdu pārnese">Pārnese</span><span onclick="fontSize(-1)" title="Mazāks fonts">A−</span><span onclick="fontSize(1)" title="Lielāks fonts">A+</span><span onclick="downloadActiveFile()">.PY</span><span onclick="downloadZip()">ZIP</span><span onclick="cycleSyntax()" data-i="col" title="Krāsu shēma">Krāsas</span><span onclick="toggleTheme()" data-i="theme">Tēma</span></div></div>
       <div id="editor-wrap"><textarea id="code"></textarea></div>
     </section>
     <div class="resizer" id="resizer"></div>
@@ -108,7 +116,7 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
       <div id="out"><div class="sys">Ielādē Python vidi...</div></div>
     </section>
   </main>
-  <footer class="status"><span id="st-left">Ctrl+Enter — palaist (vai atlasīto) · Ctrl+S — saglabāt · Ctrl+Space — papildināt</span><span style="display:flex;gap:14px"><span id="cloud-st"></span><span onclick="openHistory()" style="cursor:pointer" title="Faila versijas">🕘 Vēsture</span><span id="st-right"></span></span></footer>
+  <footer class="status"><span id="st-left">Ctrl+Enter — palaist (vai atlasīto) · Ctrl+S — saglabāt · Ctrl+Space — papildināt</span><span style="display:flex;gap:14px"><span onclick="openModal('keys-modal')" style="cursor:pointer" title="Īsinājumtaustiņi">⌨</span><span id="cloud-st"></span><span onclick="openHistory()" style="cursor:pointer" title="Faila versijas">🕘 Vēsture</span><span id="st-right"></span></span></footer>
 </div>
 
 <div id="levels-view" class="hidden">
@@ -165,6 +173,11 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
   <h3>🕘 Versiju vēsture</h3><p id="hist-file"></p><div class="wl" id="hist-list"></div>
   <div class="acts"><button class="btn" onclick="closeModal('hist-modal')">Aizvērt</button></div>
 </div></div>
+<div class="backdrop" id="keys-modal"><div class="modal">
+  <h3>⌨ Īsinājumtaustiņi</h3>
+  <div style="font:12px/2 var(--mono)">Ctrl+Enter — palaist (vai atlasīto)<br>Ctrl+S — saglabāt (mākonī)<br>Ctrl+Space — papildināt kodu<br>Ctrl+F / Ctrl+G — meklēt / nākamais<br>Ctrl+Q — salocīt bloku<br>Ctrl+/ — komentēt rindu<br>Tab — 4 atstarpes<br>Dubultklikšķis uz cilnes — pārsaukt<br>Vilkt .py failu uz redaktoru — atvērt</div>
+  <div class="acts" style="margin-top:12px"><button class="btn" onclick="closeModal('keys-modal')">Aizvērt</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -180,8 +193,8 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');cle
 
 /* ---------- Valoda ---------- */
 const I18N = {
-  lv:{new:'Darbs',ex:'Piemēri...',pkg:'Pakotnes',acc:'Konts',run:'Palaist',up:'Augšupielādēt',theme:'Tēma',con:'Konsole',copy:'Kopēt',clear:'Notīrīt'},
-  en:{new:'File',ex:'Examples...',pkg:'Packages',acc:'Account',run:'Run',up:'Upload',theme:'Theme',con:'Console',copy:'Copy',clear:'Clear'}
+  lv:{new:'Darbs',ex:'Piemēri...',pkg:'Pakotnes',acc:'Konts',run:'Palaist',up:'Augšupielādēt',theme:'Tēma',col:'Krāsas',con:'Konsole',copy:'Kopēt',clear:'Notīrīt'},
+  en:{new:'File',ex:'Examples...',pkg:'Packages',acc:'Account',run:'Run',up:'Upload',theme:'Theme',col:'Colors',con:'Console',copy:'Copy',clear:'Clear'}
 };
 let lang = localStorage.getItem('pylv_lang') || 'lv';
 function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=I18N[lang][e.dataset.i]);$('lang-btn').textContent=lang==='lv'?'EN':'LV';document.documentElement.lang=lang}
@@ -190,6 +203,11 @@ W({toggleLanguage(){lang=lang==='lv'?'en':'lv';localStorage.setItem('pylv_lang',
 /* ---------- Tēma ---------- */
 document.documentElement.dataset.theme = localStorage.getItem('pylv_theme') || 'dark';
 W({toggleTheme(){const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;localStorage.setItem('pylv_theme',n)}});
+const SYN=['','dracula','monokai','nord','solarized'], SYN_NAMES=['Automātiski (tēma)','Dracula','Monokai','Nord','Solarized'];
+let synI=+localStorage.getItem('pylv_syn')||0; if (!SYN[synI]) synI=0;
+function applySyn(){ if (SYN[synI]) document.documentElement.dataset.syn=SYN[synI]; else delete document.documentElement.dataset.syn; }
+W({cycleSyntax(){ synI=(synI+1)%SYN.length; localStorage.setItem('pylv_syn',synI); applySyn(); toast('Krāsu shēma: '+SYN_NAMES[synI]); }});
+applySyn();
 
 /* ---------- Maršrutēšana (hash — strādā arī bez servera) ---------- */
 function route(){
@@ -248,6 +266,10 @@ const EXAMPLES = {
   loop:"for i in range(1, 11):\n    print(i, 'x 7 =', i * 7)\n",
   func:"def fakt(n):\n    return 1 if n < 2 else n * fakt(n - 1)\n\nfor n in range(1, 8):\n    print(n, fakt(n))\n"
 };
+Object.assign(EXAMPLES,{
+  class:"class Suns:\n    def __init__(self, vards):\n        self.vards = vards\n\n    def rejat(self):\n        print(f'{self.vards}: Vau vau!')\n\nSuns('Reksis').rejat()\n",
+  plot:"import matplotlib.pyplot as plt\nimport numpy as np\n\nx = np.linspace(0, 2 * np.pi, 200)\nplt.plot(x, np.sin(x), label='sin')\nplt.plot(x, np.cos(x), label='cos')\nplt.legend()\nplt.title('Sinuss un kosinuss')\nplt.show()\n"
+});
 let files; try { files = JSON.parse(localStorage.getItem('pylv_files')); } catch(e){}
 if (!files || typeof files !== 'object' || !Object.keys(files).length) files = {'darbs_1.py':"print('Sveika pasaule!')\n"};
 let active = localStorage.getItem('pylv_active'); if (!(active in files)) active = Object.keys(files)[0];
@@ -352,7 +374,7 @@ W({
   createNewFile(){ let i=Object.keys(files).length+1, n; do n=`darbs_${i++}.py`; while(n in files); files[n]=`# ${n}\n`; switchFile(n,true); },
   loadExample(k){ if (!EXAMPLES[k]) return; const n=uniqueName(`${k}.py`); files[n]=EXAMPLES[k]; switchFile(n,true); },
   upload(){ $('upload-input').click(); },
-  handleFileUpload(e){ [...e.target.files].forEach(f => { const r=new FileReader(); r.onload=()=>{ const n=uniqueName(f.name.endsWith('.py')?f.name:f.name+'.py'); files[n]=String(r.result); switchFile(n,true); }; r.readAsText(f); }); e.target.value=''; },
+  handleFileUpload(e){ [...e.target.files].forEach(f => { const r=new FileReader(); r.onload=()=>{ const n=uniqueName(/\.(py|txt)$/i.test(f.name)?f.name:f.name+'.py'); files[n]=String(r.result); switchFile(n,true); }; r.readAsText(f); }); e.target.value=''; },
   downloadActiveFile(){ dl(new Blob([editor.getValue()],{type:'text/x-python'}),active); },
   async downloadZip(){ const z=new JSZip(); files[active]=editor.getValue(); for (const n in files) z.file(n,files[n]); dl(await z.generateAsync({type:'blob'}),'py-lv-darbi.zip'); },
   copyConsole(){ navigator.clipboard.writeText($('out').innerText).then(()=>toast('Nokopēts ✓'),()=>toast('Neizdevās kopēt')); },
@@ -371,9 +393,24 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey)&&e.key.to
 })();
 
 /* ---------- Python (Pyodide) ---------- */
-let pyodide = null, running = false;
+let pyodide = null, running = false, mplReady = false;
+const MPL = `
+import io, base64
+import matplotlib
+matplotlib.use('agg')
+import matplotlib.pyplot as plt
+from js import showPlot
+def _show(*a, **k):
+    for n in plt.get_fignums():
+        buf = io.BytesIO()
+        plt.figure(n).savefig(buf, format='png', dpi=100, bbox_inches='tight')
+        showPlot(base64.b64encode(buf.getvalue()).decode())
+    plt.close('all')
+plt.show = _show
+`;
+W({ showPlot(b){ const i=document.createElement('img'); i.src='data:image/png;base64,'+b; i.alt='grafiks'; i.style.cssText='max-width:100%;background:#fff;border-radius:8px;margin:6px 0;display:block'; out.appendChild(i); out.scrollTop=out.scrollHeight; } });
 const out = $('out');
-function print(txt, cls){ const d=document.createElement('div'); if(cls) d.className=cls; d.textContent=txt; out.appendChild(d); out.scrollTop=out.scrollHeight; }
+function print(txt, cls){ const d=document.createElement('div'); if(cls) d.className=cls; d.textContent=txt; out.appendChild(d); while (out.childElementCount>3000) out.firstChild.remove(); out.scrollTop=out.scrollHeight; }
 async function initPython(){
   try {
     pyodide = await loadPyodide();
@@ -392,7 +429,14 @@ W({
     const t0 = performance.now();
     const full=editor.getValue(), sel=editor.getSelection(), code=sel||full, off=sel?editor.getCursor('from').line:0, fn=active; let ok=true;
     clearErr(); const g=pyodide.globals.get('dict')(); g.set('__name__','__main__');
-    try { if (sel) print('▶ izpilda atlasīto kodu','sys'); await pyodide.runPythonAsync(code,{globals:g}); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
+    try { if (sel) print('▶ izpilda atlasīto kodu','sys');
+      const mods=[]; for (const n in files){ try { pyodide.FS.writeFile(n,files[n]); if (n.endsWith('.py')) mods.push(n.slice(0,-3)); } catch(e){} }
+      pyodide.runPython(`import sys, importlib
+if '' not in sys.path: sys.path.insert(0, '')
+for _m in ${JSON.stringify(mods)}: sys.modules.pop(_m, None)
+importlib.invalidate_caches()`); if (/^\s*(import|from)\s+\w/m.test(code)) await pyodide.loadPackagesFromImports(code,{messageCallback:m=>print(m,'sys'),errorCallback:()=>{}});
+      if (/matplotlib/.test(code) && !mplReady){ await pyodide.loadPackage('matplotlib'); await pyodide.runPythonAsync(MPL); mplReady=true; }
+      await pyodide.runPythonAsync(code,{globals:g}); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
     catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); }
     try { g.destroy(); } catch(e){}
     snapshot(fn,full,ok?'palaists ✓':'kļūda'); running=false; $('run-btn').disabled=false; $('py-dot').classList.remove('busy');
@@ -473,6 +517,10 @@ W({
   async handleLogout(){ await cloudFlush(); if ((dirty.size||gone.size||hdirty.size) && !confirm('Ir nesaglabātas izmaiņas mākonī. Tomēr izrakstīties?')) return; dirty.clear(); gone.clear(); hdirty.clear(); await signOut(auth); ['files','meta','del','hist','active','pkgs'].forEach(k=>localStorage.removeItem('pylv_'+k)); location.reload(); }
 });
 
+const pane=$('editor-pane');
+pane.addEventListener('dragover',e=>{ e.preventDefault(); pane.style.outline='2px dashed var(--accent)'; });
+pane.addEventListener('dragleave',()=>pane.style.outline='');
+pane.addEventListener('drop',e=>{ e.preventDefault(); pane.style.outline=''; handleFileUpload({target:{files:e.dataTransfer.files,value:''}}); });
 applyLang(); renderTabs(); route(); setSt(); pyP.then(restorePkgs); loadShared(); addEventListener('hashchange',loadShared);
 </script>
 </body>
