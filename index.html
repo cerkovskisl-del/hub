@@ -1,773 +1,479 @@
 <!DOCTYPE html>
 <html lang="lv" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>py.lv — Python un Līmeņi</title>
-
-  <!-- Tailwind CSS līmeņu lapai -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } }
-      }
-    }
-  </script>
-
-  <!-- CodeMirror redaktoram -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/indent-fold.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
-
-  <!-- JSZip un Pyodide -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
-
-  <!-- Font Awesome ikonas -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-  <style>
-    :root {
-      --bg: #0b0b0c;
-      --surface: #121214;
-      --surface-hover: #1a1a1e;
-      --border: #232329;
-      --text: #ececef;
-      --muted: #7c7c87;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --green: #22c55e;
-      --red: #ef4444;
-      --yellow: #eab308;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    [data-theme="light"] {
-      --bg: #ffffff;
-      --surface: #f7f7f8;
-      --surface-hover: #ededf0;
-      --border: #e4e4e7;
-      --text: #18181b;
-      --muted: #71717a;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      font-size: 13px;
-    }
-
-    /* Top Bar */
-    .topbar {
-      height: 48px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.02em;
-      user-select: none;
-    }
-
-    .brand-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--yellow);
-      transition: background 0.3s;
-    }
-    .brand-dot.ready { background: var(--green); }
-    .brand-dot.busy { background: var(--accent); animation: pulse 1s infinite; }
-
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-
-    .secret-link {
-      opacity: 0.25;
-      color: var(--muted);
-      padding: 3px 6px;
-      border-radius: 4px;
-      text-decoration: none;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      transition: opacity 0.2s, color 0.2s, background 0.2s;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .secret-link:hover {
-      opacity: 1;
-      color: var(--text);
-      background: var(--surface-hover);
-    }
-
-    .tabs-bar {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      overflow-x: auto;
-      flex: 1;
-      scrollbar-width: none;
-    }
-    .tabs-bar::-webkit-scrollbar { display: none; }
-
-    .tab {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid transparent;
-      cursor: pointer;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
-    .tab:hover { background: var(--surface-hover); color: var(--text); }
-    .tab.active {
-      background: var(--bg);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .tab-close {
-      opacity: 0.5;
-      font-size: 14px;
-      line-height: 1;
-      padding: 0 2px;
-      border-radius: 3px;
-    }
-    .tab-close:hover { opacity: 1; background: var(--surface-hover); color: var(--red); }
-
-    .icon-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--muted);
-      padding: 5px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.15s;
-      white-space: nowrap;
-    }
-    .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
-
-    .run-btn {
-      background: var(--green);
-      color: #052e16;
-      border: none;
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 12px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: opacity 0.15s;
-    }
-    .run-btn:hover { opacity: 0.9; }
-    .run-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    /* Workspace */
-    .workspace {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .editor-pane {
-      width: 55%;
-      min-width: 240px;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-    }
-
-    .resizer {
-      width: 4px;
-      background: var(--border);
-      cursor: col-resize;
-      transition: background 0.15s;
-      flex-shrink: 0;
-    }
-    .resizer:hover, .resizer.dragging { background: var(--accent); }
-
-    .console-pane {
-      flex: 1;
-      min-width: 240px;
-      display: flex;
-      flex-direction: column;
-      background: var(--surface);
-    }
-
-    .pane-header {
-      height: 32px;
-      padding: 0 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      user-select: none;
-    }
-
-    /* CodeMirror Overrides */
-    .CodeMirror {
-      flex: 1;
-      height: 100%;
-      font-family: var(--font-mono);
-      font-size: 14px;
-      line-height: 1.6;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .CodeMirror-gutters {
-      background: var(--bg);
-      border-right: 1px solid var(--border);
-    }
-    .CodeMirror-linenumber { color: var(--muted); }
-    .CodeMirror-cursor { border-left: 2px solid var(--accent); }
-    .CodeMirror-activeline-background { background: rgba(125, 125, 140, 0.06); }
-    .cm-s-default .cm-keyword { color: #c084fc; font-weight: 500; }
-    .cm-s-default .cm-builtin { color: #38bdf8; }
-    .cm-s-default .cm-def { color: #60a5fa; }
-    .cm-s-default .cm-string { color: #4ade80; }
-    .cm-s-default .cm-number { color: #fb923c; }
-    .cm-s-default .cm-comment { color: #64748b; font-style: italic; }
-    .cm-s-default .cm-operator { color: #94a3b8; }
-
-    /* Console Output */
-    .console-output {
-      flex: 1;
-      padding: 14px;
-      overflow-y: auto;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .line-err { color: var(--red); }
-    .line-sys { color: var(--muted); font-size: 12px; }
-    .line-in { color: var(--accent); }
-
-    .input-row {
-      display: none;
-      align-items: center;
-      padding: 8px 12px;
-      border-top: 1px solid var(--border);
-      background: var(--bg);
-      gap: 8px;
-    }
-    .input-row.active { display: flex; }
-    .input-prompt {
-      font-family: var(--font-mono);
-      color: var(--accent);
-      font-size: 13px;
-      white-space: nowrap;
-    }
-    .input-field {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      outline: none;
-    }
-
-    /* Status Bar */
-    .statusbar {
-      height: 24px;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-      user-select: none;
-      flex-shrink: 0;
-    }
-    .status-group { display: flex; align-items: center; gap: 14px; }
-
-    /* Modāli */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(4px);
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      width: 100%;
-      max-width: 420px;
-      padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
-      color: var(--text);
-    }
-    .modal h3 { font-size: 15px; margin-bottom: 8px; }
-    .modal p { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
-
-    .modal input {
-      width: 100%;
-      padding: 9px 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-size: 13px;
-      margin-bottom: 12px;
-      outline: none;
-    }
-
-    .works-list {
-      max-height: 220px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-    .work-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 34px;
-      right: 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 12px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-      opacity: 0;
-      transform: translateY(8px);
-      transition: all 0.2s;
-      pointer-events: none;
-      z-index: 200;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>py.lv — Python un Līmeņi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/indent-fold.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+<style>
+:root{--bg:#0b0b0c;--surface:#121214;--hover:#1a1a1e;--border:#232329;--text:#ececef;--muted:#7c7c87;--accent:#3b82f6;--green:#22c55e;--red:#ef4444;--yellow:#eab308;--sans:"Inter",-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono","Fira Code",ui-monospace,Menlo,monospace}
+[data-theme=light]{--bg:#fff;--surface:#f7f7f8;--hover:#ededf0;--border:#e4e4e7;--text:#18181b;--muted:#71717a;--accent:#2563eb}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;font-size:13px}
+.hidden{display:none!important}
+#editor-view{display:flex;flex-direction:column;height:100dvh}
+.topbar{min-height:48px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:4px 12px;flex-shrink:0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;user-select:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--yellow);transition:background .3s}
+.dot.ready{background:var(--green)}.dot.busy{background:var(--accent);animation:p 1s infinite}
+@keyframes p{50%{opacity:.3}}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;min-width:120px;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:6px;color:var(--muted);border:1px solid transparent;cursor:pointer;font:12px var(--mono);white-space:nowrap}
+.tab:hover{background:var(--hover);color:var(--text)}.tab.active{background:var(--bg);color:var(--text);border-color:var(--border)}
+.tab .x{opacity:.5;padding:0 3px;border-radius:3px}.tab .x:hover{opacity:1;color:var(--red)}
+.btn{background:transparent;border:1px solid transparent;color:var(--muted);padding:5px 8px;border-radius:6px;cursor:pointer;font:12px var(--sans);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{background:var(--hover);color:var(--text);border-color:var(--border)}
+.btn-primary{background:var(--accent);color:#fff;border:0;padding:7px 14px;border-radius:6px;cursor:pointer;font-weight:600}
+.btn-danger{background:rgba(239,68,68,.15);color:var(--red);border:0;padding:7px 14px;border-radius:6px;cursor:pointer}
+.run{background:var(--green);color:#052e16;border:0;padding:6px 14px;border-radius:6px;font-weight:600;font-size:12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.run:disabled{opacity:.4;cursor:not-allowed}
+.secret{opacity:.3;background:none;border:0;color:var(--muted);cursor:pointer;padding:3px 6px;border-radius:4px}.secret:hover{opacity:1;background:var(--hover)}
+.workspace{display:flex;flex:1;overflow:hidden}
+.editor-pane{width:55%;min-width:200px;display:flex;flex-direction:column}
+.console-pane{flex:1;min-width:200px;display:flex;flex-direction:column;background:var(--surface)}
+.resizer{width:5px;background:var(--border);cursor:col-resize;flex-shrink:0}.resizer:hover,.resizer.drag{background:var(--accent)}
+.ph{height:32px;padding:0 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);user-select:none}
+.ph span[onclick]{cursor:pointer}.ph span[onclick]:hover{color:var(--text)}
+.CodeMirror{flex:1;height:100%;font:14px/1.6 var(--mono);background:var(--bg);color:var(--text)}
+.CodeMirror-gutters{background:var(--bg);border-right:1px solid var(--border)}
+.CodeMirror-linenumber{color:var(--muted)}.CodeMirror-cursor{border-left:2px solid var(--accent)}
+.CodeMirror-activeline-background{background:rgba(125,125,140,.08)}
+.cm-s-default .cm-keyword{color:#c084fc}.cm-s-default .cm-builtin{color:#38bdf8}.cm-s-default .cm-def{color:#60a5fa}
+.cm-s-default .cm-string{color:#4ade80}.cm-s-default .cm-number{color:#fb923c}.cm-s-default .cm-comment{color:#64748b;font-style:italic}
+div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:1px solid var(--border)}.CodeMirror-dialog input{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:4px;padding:2px 6px;outline:none}.CodeMirror-foldgutter-open,.CodeMirror-foldgutter-folded{color:var(--muted)}.CodeMirror-foldmarker{color:var(--accent);text-shadow:none}
+.errline{background:rgba(239,68,68,.18)}.CodeMirror-hints{background:var(--surface);border:1px solid var(--border);font-family:var(--mono);z-index:300;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}.CodeMirror-hint{color:var(--text);padding:2px 10px}li.CodeMirror-hint-active{background:var(--accent);color:#fff}
+#editor-wrap{flex:1;min-height:0;display:flex}#editor-wrap .CodeMirror{width:100%}
+#out{flex:1;padding:14px;overflow-y:auto;font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word}
+.err{color:var(--red)}.sys{color:var(--muted);font-size:12px}
+.status{height:24px;background:var(--surface);border-top:1px solid var(--border);padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
+.backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;z-index:100;padding:16px}
+.backdrop.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;width:100%;max-width:420px;padding:20px;color:var(--text);box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.modal h3{font-size:15px;margin-bottom:8px}.modal p{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+.modal input{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;margin-bottom:12px;outline:none}
+.modal input:focus{border-color:var(--accent)}
+.acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.wl{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.wi{padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font:12px var(--mono)}
+.toast{position:fixed;bottom:34px;right:16px;background:var(--surface);border:1px solid var(--border);padding:8px 14px;border-radius:8px;font-size:12px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:200}
+.toast.show{opacity:1;transform:none}
+#levels-view{position:fixed;inset:0;z-index:50;overflow-y:auto;background:#f8fafc;color:#0f172a}
+</style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased">
+<body>
 
-  <!-- ================= VIZUĀLAIS SKATS 1: PYTHON REDAKTORS ================= -->
-  <div id="editor-view" class="flex flex-col h-screen w-full">
-    <input type="file" id="upload-input" accept=".py,.txt" multiple style="display:none;" onchange="handleFileUpload(event)" />
+<div id="editor-view">
+  <input type="file" id="upload-input" accept=".py,.txt" multiple hidden onchange="handleFileUpload(event)" />
+  <header class="topbar">
+    <div class="brand"><span class="dot" id="py-dot" title="Python dzinēja statuss"></span><span>py.lv</span>
+      <button class="secret" onclick="openLevelsPage()" title="Līmeņi"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px"></i></button></div>
+    <div class="tabs" id="tabs"></div>
+    <button class="btn" onclick="createNewFile()">+ <span data-i="new">Darbs</span></button>
+    <select id="examples" class="btn" onchange="loadExample(this.value);this.value=''"><option value="" data-i="ex">Piemēri...</option><option value="hello">Sveika, pasaule</option><option value="vars">Mainīgie</option><option value="loop">Cikli</option><option value="func">Funkcijas</option></select>
+    <button class="btn" onclick="openModal('pkg-modal')" data-i="pkg">Pakotnes</button>
+    <button class="btn" id="lang-btn" onclick="toggleLanguage()">EN</button>
+    <button class="btn" id="account-btn" onclick="openModal('account-modal')">🔒 <span data-i="acc">Konts</span></button>
+    <button class="run" id="run-btn" onclick="runCode()" disabled><i class="fa-solid fa-play"></i><span data-i="run">Palaist</span></button>
+  </header>
+  <main class="workspace" id="workspace">
+    <section class="editor-pane" id="editor-pane">
+      <div class="ph"><span id="fname">darbs_1.py</span>
+        <div style="display:flex;gap:12px"><span onclick="upload()" data-i="up">Augšupielādēt</span><span onclick="shareCode()" title="Nokopē saiti ar kodu">Kopīgot</span><span onclick="toggleWrap()" title="Vārdu pārnese">Pārnese</span><span onclick="fontSize(-1)" title="Mazāks fonts">A−</span><span onclick="fontSize(1)" title="Lielāks fonts">A+</span><span onclick="downloadActiveFile()">.PY</span><span onclick="downloadZip()">ZIP</span><span onclick="toggleTheme()" data-i="theme">Tēma</span></div></div>
+      <div id="editor-wrap"><textarea id="code"></textarea></div>
+    </section>
+    <div class="resizer" id="resizer"></div>
+    <section class="console-pane">
+      <div class="ph"><span data-i="con">Konsole</span><div style="display:flex;gap:12px"><span onclick="copyConsole()" data-i="copy">Kopēt</span><span onclick="clearConsole()" data-i="clear">Notīrīt</span></div></div>
+      <div id="out"><div class="sys">Ielādē Python vidi...</div></div>
+    </section>
+  </main>
+  <footer class="status"><span id="st-left">Ctrl+Enter — palaist (vai atlasīto) · Ctrl+S — saglabāt · Ctrl+Space — papildināt</span><span style="display:flex;gap:14px"><span id="cloud-st"></span><span onclick="openHistory()" style="cursor:pointer" title="Faila versijas">🕘 Vēsture</span><span id="st-right"></span></span></footer>
+</div>
 
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-dot" id="py-dot" title="Python dzinēja statuss"></span>
-        <span>py.lv</span>
-        <!-- Slepenā poga, kas tagad atver /limeni -->
-        <button onclick="openLevelsPage()" class="secret-link" title="Atvērt līmeņus">
-          <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-        </button>
-      </div>
+<div id="levels-view" class="hidden">
+  <button onclick="openEditorView()" class="fixed top-4 left-4 z-30 px-3.5 py-2 rounded-xl bg-white border border-slate-200 shadow-sm text-xs font-semibold text-slate-700 hover:text-slate-900"><i class="fa-solid fa-code"></i> Atgriezties pie koda</button>
+  <button id="secret-logo" aria-label="Admin" class="fixed top-4 right-4 z-30 w-9 h-9 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-500 hover:text-slate-900"><i class="fa-solid fa-gear"></i></button>
+  <main class="w-full max-w-md md:max-w-5xl mx-auto px-4 py-20 min-h-full flex flex-col justify-center">
+    <div id="loading" class="text-center text-sm text-slate-400 py-10">Ielādē līmeņus...</div>
+    <section id="grid" class="grid grid-cols-1 md:grid-cols-3 gap-5 hidden"></section>
+  </main>
+</div>
 
-      <div class="tabs-bar" id="tabs-bar"></div>
-
-      <button class="icon-btn" id="btn-new-work" onclick="createNewFile()" title="Jauns darbs">+ Darbs</button>
-
-      <div style="display:flex; align-items:center; gap:6px;">
-        <select id="examples-select" class="icon-btn" onchange="loadExample(this.value)" title="Piemēri">
-          <option value="">Piemēri...</option>
-          <option value="hello">Sveika, pasaule</option>
-          <option value="variables">Mainīgie</option>
-        </select>
-        <button class="icon-btn" onclick="openPkgModal()">Pakotnes</button>
-        <button class="icon-btn" id="lang-btn" onclick="toggleLanguage()">EN</button>
-        <button class="icon-btn" id="account-btn" onclick="openAccountModal()">🔒 Konts</button>
-        <button class="run-btn" id="run-btn" onclick="runCode()" disabled><i class="fa-solid fa-play"></i> <span id="run-btn-text">Palaist</span></button>
-      </div>
-    </header>
-
-    <main class="workspace" id="workspace">
-      <section class="editor-pane" id="editor-pane">
-        <div class="pane-header">
-          <span id="active-filename">darbs_1.py</span>
-          <div style="display:flex; gap:10px;">
-            <span style="cursor:pointer;" onclick="document.getElementById('upload-input').click()">Augšupielādēt</span>
-            <span style="cursor:pointer;" onclick="downloadActiveFile()">.PY</span>
-            <span style="cursor:pointer;" onclick="downloadZip()">ZIP</span>
-            <span style="cursor:pointer;" onclick="toggleTheme()">Tēma</span>
-          </div>
-        </div>
-        <textarea id="code-editor"></textarea>
-      </section>
-
-      <div class="resizer" id="resizer"></div>
-
-      <section class="console-pane">
-        <div class="pane-header">
-          <span>Konsole</span>
-          <div style="display:flex; gap:10px;">
-            <span style="cursor:pointer;" onclick="copyConsole()">Kopēt</span>
-            <span style="cursor:pointer;" onclick="clearConsole()">Notīrīt</span>
-          </div>
-        </div>
-        <div class="console-output" id="console-output">
-          <div class="line-sys">Ielādē Python 3.11 vidi...</div>
-        </div>
-        <div class="input-row" id="input-row">
-          <span class="input-prompt">></span>
-          <input type="text" class="input-field" id="input-field" autocomplete="off" placeholder="Ievadi..." />
-        </div>
-      </section>
-    </main>
+<div class="backdrop" id="account-modal"><div class="modal">
+  <h3>👤 Tavs py.lv konts</h3>
+  <div id="auth-form">
+    <p>Pieslēdzies vai reģistrējies — darbi tiks saglabāti mākonī.</p>
+    <div id="auth-error" style="color:var(--red);display:none;margin-bottom:10px;font-size:12px"></div>
+    <input type="email" id="auth-email" placeholder="E-pasts" autocomplete="email" />
+    <input type="password" id="auth-pass" placeholder="Parole" autocomplete="current-password" onkeydown="if(event.key==='Enter')handleLogin()" />
+    <div class="acts"><button class="btn" onclick="closeModal('account-modal')">Tikai lokāli</button><button class="btn" onclick="handleRegister()">Reģistrēties</button><button class="btn-primary" onclick="handleLogin()">Pieslēgties</button></div>
   </div>
-
-  <!-- ================= VIZUĀLAIS SKATS 2: LĪMEŅU IZVĒLE (/limeni) ================= -->
-  <div id="levels-view" class="hidden min-h-screen flex flex-col items-center justify-center px-4 py-14 sm:p-6 relative bg-slate-50 text-slate-900 w-full overflow-y-auto" style="position:fixed; inset:0; z-index:50;">
-    <!-- Atgriešanās poga uz redaktoru -->
-    <button onclick="openEditorView()"
-      class="fixed top-4 left-4 z-30 px-3.5 py-2 rounded-xl bg-white/90 backdrop-blur border border-slate-200 shadow-sm flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-slate-900 transition-all">
-      <i class="fa-solid fa-code"></i> Atgriezties pie koda
-    </button>
-
-    <!-- Diskrēts admin logo augšējā labajā stūrī -->
-    <button id="secret-logo" aria-label="Admin"
-      class="fixed top-4 right-4 z-30 w-9 h-9 rounded-xl bg-white/80 backdrop-blur border border-slate-200/80 shadow-sm flex items-center justify-center text-slate-500 hover:text-slate-900 transition-all">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <circle cx="17.5" cy="17.5" r="3.5" />
-      </svg>
-    </button>
-
-    <main class="w-full max-w-md md:max-w-5xl mx-auto my-auto">
-      <div id="loading-indicator" class="text-center text-sm text-slate-400 py-10">Ielādē līmeņus...</div>
-      <section id="levels-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8 hidden"></section>
-    </main>
+  <div id="auth-in" class="hidden">
+    <p id="user-info" style="color:var(--green)"></p>
+    <div class="wl" id="cloud-list"></div>
+    <div class="acts"><button class="btn" onclick="closeModal('account-modal')">Aizvērt</button><button class="btn-danger" onclick="handleLogout()">Izrakstīties</button></div>
   </div>
+</div></div>
 
-  <!-- Modāli (Konts, Pakotnes, Admin konsole utt.) -->
-  <div class="modal-backdrop open" id="account-modal">
-    <div class="modal">
-      <h3 id="account-modal-title">👤 Tavs py.lv Mākoņa konts</h3>
-      <div id="auth-form-container">
-        <p id="auth-desc">Pieslēdzies vai reģistrējies ar e-pastu un paroli.</p>
-        <div class="auth-error" id="auth-error" style="color:var(--red); display:none; margin-bottom:10px; font-size:12px;"></div>
-        <input type="email" id="auth-email" placeholder="E-pasts" />
-        <input type="password" id="auth-pass" placeholder="Parole" onkeydown="if(event.key==='Enter') handleFirebaseLogin()" />
-        <div class="modal-actions" style="display:flex; justify-content:flex-end; gap:8px;">
-          <button class="icon-btn" onclick="continueOffline()">Tikai lokāli</button>
-          <button class="btn-primary" onclick="handleFirebaseLogin()">Pieslēgties</button>
-        </div>
-      </div>
-      <div id="auth-logged-in" style="display:none;">
-        <p style="color:var(--green); margin-bottom:10px;" id="logged-user-info">✓ Pieslēgts</p>
-        <div class="works-list" id="modal-works-list"></div>
-        <div class="modal-actions" style="display:flex; justify-content:flex-end; gap:8px;">
-          <button class="icon-btn" onclick="closeModal('account-modal')">Aizvērt</button>
-          <button class="btn-danger" onclick="handleFirebaseLogout()" style="background:rgba(239,68,68,0.15); color:var(--red); border:none; padding:7px 14px; border-radius:6px; cursor:pointer;">Izrakstīties</button>
-        </div>
-      </div>
+<div class="backdrop" id="pkg-modal"><div class="modal">
+  <h3>📦 Pakotnes</h3><p>Instalē tīra Python pakotni (micropip), piem. <code>numpy</code>, <code>pandas</code>, <code>requests</code>.</p>
+  <input id="pkg-name" placeholder="pakotnes nosaukums" onkeydown="if(event.key==='Enter')installPkg()" />
+  <div class="acts"><button class="btn" onclick="closeModal('pkg-modal')">Aizvērt</button><button class="btn-primary" onclick="installPkg()">Instalēt</button></div>
+</div></div>
+
+<div id="console-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 flex items-center justify-center p-4">
+  <div class="bg-white text-slate-900 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+    <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between"><span class="font-mono text-sm">konsole://limeni</span><button id="close-modal" class="text-slate-400 hover:text-white text-xl px-1">×</button></div>
+    <div id="auth-view" class="p-6"><form id="admin-form" class="space-y-3">
+      <label class="block text-xs font-mono uppercase text-slate-500">Admin parole</label>
+      <input id="pass-input" type="password" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm">
+      <p id="admin-err" class="hidden text-xs text-red-600">Nepareiza parole.</p>
+      <button class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm">Atbloķēt</button></form></div>
+    <div id="admin-view" class="hidden flex-1 overflow-y-auto p-5 space-y-5">
+      <form id="add-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+        <h3 class="text-sm font-semibold">Pievienot līmeni</h3>
+        <input id="new-title" required placeholder="Nosaukums" class="w-full px-3 py-2 rounded-lg border text-sm">
+        <input id="new-url" required placeholder="Saite (https://...)" class="w-full px-3 py-2 rounded-lg border text-sm">
+        <input id="new-img" placeholder="Bildes saite" class="w-full px-3 py-2 rounded-lg border text-sm">
+        <button class="w-full py-2 rounded-lg bg-slate-900 text-white text-sm">Pievienot</button></form>
+      <div id="admin-list" class="space-y-3"></div>
     </div>
   </div>
+</div>
+<div class="backdrop" id="hist-modal"><div class="modal">
+  <h3>🕘 Versiju vēsture</h3><p id="hist-file"></p><div class="wl" id="hist-list"></div>
+  <div class="acts"><button class="btn" onclick="closeModal('hist-modal')">Aizvērt</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
 
-  <!-- Admin modālais logs -->
-  <div id="console-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
-      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2 font-mono text-sm">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <span>konsole://limeni</span>
-        </div>
-        <button id="close-modal" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
-      </div>
-      <div id="auth-view" class="p-6">
-        <form id="auth-form" class="space-y-4">
-          <div>
-            <label class="block text-xs font-mono uppercase tracking-wider text-slate-500 mb-1.5">Admin parole</label>
-            <input id="pass-input" type="password" autocomplete="off" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm">
-            <p id="admin-auth-error" class="hidden text-xs text-red-600 mt-1.5 font-medium">Nepareiza parole.</p>
-          </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium">Atbloķēt</button>
-        </form>
-      </div>
-      <div id="admin-view" class="hidden flex-1 overflow-y-auto p-5 space-y-6">
-        <form id="add-level-form" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-          <h3 class="text-sm font-semibold">Pievienot jaunu līmeni</h3>
-          <input id="new-title" type="text" required placeholder="Nosaukums" class="w-full px-3 py-2 rounded-lg border text-sm">
-          <input id="new-url" type="text" required placeholder="Saite (https://...)" class="w-full px-3 py-2 rounded-lg border text-sm">
-          <input id="new-img" type="text" placeholder="Bildes saite" class="w-full px-3 py-2 rounded-lg border text-sm">
-          <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 text-white text-sm">Pievienot</button>
-        </form>
-        <div id="admin-levels-list" class="space-y-3"></div>
-      </div>
-    </div>
-  </div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getDatabase, ref, set, get, remove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-  <div class="toast" id="toast"></div>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : '#';
+const W = o => Object.assign(window, o);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2500)}
 
-  <!-- SCRIPT -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+/* ---------- Valoda ---------- */
+const I18N = {
+  lv:{new:'Darbs',ex:'Piemēri...',pkg:'Pakotnes',acc:'Konts',run:'Palaist',up:'Augšupielādēt',theme:'Tēma',con:'Konsole',copy:'Kopēt',clear:'Notīrīt'},
+  en:{new:'File',ex:'Examples...',pkg:'Packages',acc:'Account',run:'Run',up:'Upload',theme:'Theme',con:'Console',copy:'Copy',clear:'Clear'}
+};
+let lang = localStorage.getItem('pylv_lang') || 'lv';
+function applyLang(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=I18N[lang][e.dataset.i]);$('lang-btn').textContent=lang==='lv'?'EN':'LV';document.documentElement.lang=lang}
+W({toggleLanguage(){lang=lang==='lv'?'en':'lv';localStorage.setItem('pylv_lang',lang);applyLang()}});
 
-    // --- MARŠRUTĒŠANA UN SKATU PĀRSLĒGŠANA ---
-    function handleRouting() {
-      const path = window.location.pathname;
-      if (path.includes("/limeni")) {
-        document.getElementById("editor-view").classList.add("hidden");
-        document.getElementById("levels-view").classList.remove("hidden");
-        loadLevelsData();
-      } else {
-        document.getElementById("levels-view").classList.add("hidden");
-        document.getElementById("editor-view").classList.remove("hidden");
-      }
-    }
+/* ---------- Tēma ---------- */
+document.documentElement.dataset.theme = localStorage.getItem('pylv_theme') || 'dark';
+W({toggleTheme(){const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;localStorage.setItem('pylv_theme',n)}});
 
-    window.openLevelsPage = function() {
-      window.history.pushState({}, "", "/limeni");
-      handleRouting();
-    };
+/* ---------- Maršrutēšana (hash — strādā arī bez servera) ---------- */
+function route(){
+  const lv = location.hash === '#limeni' || location.pathname.endsWith('/limeni');
+  $('levels-view').classList.toggle('hidden', !lv);
+  $('editor-view').classList.toggle('hidden', lv);
+  if (lv) loadLevels(); else editor.refresh();
+}
+W({openLevelsPage(){location.hash='limeni'}, openEditorView(){history.pushState({},'',location.pathname+location.search);route()}});
+addEventListener('hashchange', route); addEventListener('popstate', route);
 
-    window.openEditorView = function() {
-      window.history.pushState({}, "", "/");
-      handleRouting();
-    };
+/* ---------- Līmeņi ---------- */
+const DB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app/mana_lapa_limeni.json";
+const SECRET = 'admin'; // BRĪDINĀJUMS: klienta pusē tā nav īsta drošība — sargā ar Firebase noteikumiem!
+let levels = [
+  {title:'1. līmenis',url:'https://dfg-sigma-eight.vercel.app/',img:'https://i.imgur.com/fmDVBsf.png'},
+  {title:'2. līmenis',url:'#',img:''},
+  {title:'3. līmenis',url:'https://steal-theta.vercel.app/',img:''}
+], unlocked = false;
 
-    window.addEventListener("popstate", handleRouting);
+async function loadLevels(){
+  try { const r = await fetch(DB_URL); const d = await r.json(); if (Array.isArray(d) && d.length) levels = d.filter(Boolean); } catch(e){ console.error(e) }
+  $('loading').classList.add('hidden'); $('grid').classList.remove('hidden'); renderGrid();
+}
+function renderGrid(){
+  $('grid').innerHTML = levels.map(l => {
+    const fb = 'https://placehold.co/800x600/e2e8f0/334155?text=' + encodeURIComponent(l.title||'');
+    const src = (l.img||'').trim() || fb;
+    return `<a href="${esc(safeUrl(l.url))}" class="group block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
+      <div class="aspect-[16/9] bg-slate-100 overflow-hidden"><img loading="lazy" src="${esc(src)}" data-fb="${esc(fb)}" class="lvl-img w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"></div>
+      <div class="p-4 flex items-center justify-between"><h2 class="font-semibold">${esc(l.title)}</h2><i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition-transform"></i></div></a>`;
+  }).join('');
+  $('grid').querySelectorAll('.lvl-img').forEach(i => i.onerror = () => { i.onerror = null; i.src = i.dataset.fb; });
+}
+async function saveLevels(){
+  try { await fetch(DB_URL,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(levels)}); toast('Saglabāts ✓'); }
+  catch(e){ toast('Neizdevās saglabāt'); }
+  renderGrid();
+}
+function renderAdmin(){
+  $('admin-list').innerHTML = levels.map((l,i) => `<div class="p-3 rounded-xl border border-slate-200 space-y-2">
+    ${['title','url','img'].map(f=>`<input data-i="${i}" data-f="${f}" value="${esc(l[f])}" class="w-full px-2 py-1 border rounded text-sm">`).join('')}
+    <button data-del="${i}" class="text-xs text-red-600">Dzēst</button></div>`).join('');
+}
+$('admin-list').addEventListener('change', e => { const t=e.target; if (t.dataset.f){ levels[+t.dataset.i][t.dataset.f]=t.value; saveLevels(); } });
+$('admin-list').addEventListener('click', e => { const d=e.target.dataset.del; if (d!==undefined && confirm('Dzēst līmeni?')){ levels.splice(+d,1); saveLevels(); renderAdmin(); } });
+$('add-form').addEventListener('submit', e => { e.preventDefault(); levels.push({title:$('new-title').value.trim(),url:$('new-url').value.trim(),img:$('new-img').value.trim()}); e.target.reset(); saveLevels(); renderAdmin(); });
+$('secret-logo').onclick = () => { $('console-modal').classList.remove('hidden'); $('auth-view').classList.toggle('hidden',unlocked); $('admin-view').classList.toggle('hidden',!unlocked); if (unlocked) renderAdmin(); };
+$('close-modal').onclick = () => $('console-modal').classList.add('hidden');
+$('admin-form').addEventListener('submit', e => { e.preventDefault(); if ($('pass-input').value.trim()===SECRET){ unlocked=true; $('admin-err').classList.add('hidden'); $('auth-view').classList.add('hidden'); $('admin-view').classList.remove('hidden'); renderAdmin(); } else $('admin-err').classList.remove('hidden'); });
 
-    // --- LĪMEŅU DATU UN FIREBASE LOĢIKA ---
-    const FIREBASE_DB_URL = "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app/mana_lapa_limeni.json";
-    const SECRET_CODE = 'admin';
-    const DEFAULT_LEVELS = [
-      { title: '1. līmenis', url: 'https://dfg-sigma-eight.vercel.app/', img: 'https://i.imgur.com/fmDVBsf.png' },
-      { title: '2. līmenis', url: '#', img: '' },
-      { title: '3. līmenis', url: 'https://steal-theta.vercel.app/', img: '' }
-    ];
-    let levels = structuredClone(DEFAULT_LEVELS);
-    let isUnlocked = false;
+/* ---------- Faili un redaktors ---------- */
+const EXAMPLES = {
+  hello:"print('Sveika, pasaule!')\n",
+  vars:"vards = input('Kā tevi sauc? ')\nvecums = 16\nprint(f'Sveiks, {vards}! Pēc 5 gadiem tev būs {vecums + 5}.')\n",
+  loop:"for i in range(1, 11):\n    print(i, 'x 7 =', i * 7)\n",
+  func:"def fakt(n):\n    return 1 if n < 2 else n * fakt(n - 1)\n\nfor n in range(1, 8):\n    print(n, fakt(n))\n"
+};
+let files; try { files = JSON.parse(localStorage.getItem('pylv_files')); } catch(e){}
+if (!files || typeof files !== 'object' || !Object.keys(files).length) files = {'darbs_1.py':"print('Sveika pasaule!')\n"};
+let active = localStorage.getItem('pylv_active'); if (!(active in files)) active = Object.keys(files)[0];
 
-    async function loadLevelsData() {
-      const loadingEl = document.getElementById('loading-indicator');
-      const gridEl = document.getElementById('levels-grid');
-      try {
-        const res = await fetch(FIREBASE_DB_URL);
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          levels = data.filter(Boolean);
-        }
-      } catch (err) { console.error(err); }
-      loadingEl.classList.add('hidden');
-      gridEl.classList.remove('hidden');
-      renderLevelsGrid();
-    }
+const editor = CodeMirror.fromTextArea($('code'), {mode:'python',lineNumbers:true,autoCloseBrackets:true,matchBrackets:true,styleActiveLine:true,foldGutter:{rangeFinder:CodeMirror.fold.indent},gutters:['CodeMirror-linenumbers','CodeMirror-foldgutter'],indentUnit:4,indentWithTabs:false,
+  extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelected('add'):cm.replaceSelection('    '),'Ctrl-/':'toggleComment','Ctrl-Q':cm=>cm.foldCode(cm.getCursor()),'Ctrl-F':'findPersistent','Cmd-F':'findPersistent','Cmd-/':'toggleComment','Ctrl-Enter':()=>runCode(),'Cmd-Enter':()=>runCode()}});
+editor.setValue(files[active]);
+const KW='False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield print input len range int float str list dict set tuple bool sum min max abs round sorted reversed enumerate zip map filter open type isinstance append extend insert remove pop keys values items join split strip replace format lower upper random math'.split(' ');
+function pyHint(cm){
+  const c=cm.getCursor(), t=cm.getTokenAt(c), w=t.string.slice(0,c.ch-t.start);
+  if (w.length<2||!/^[A-Za-z_]\w*$/.test(w)) return;
+  const set=new Set(KW); (cm.getValue().match(/[A-Za-z_]\w{2,}/g)||[]).forEach(x=>set.add(x));
+  const list=[...set].filter(x=>x!==w&&x.startsWith(w)).sort(); if (!list.length) return;
+  return {list,from:CodeMirror.Pos(c.line,t.start),to:CodeMirror.Pos(c.line,c.ch)};
+}
+const hintOpts={hint:pyHint,completeSingle:false};
+editor.on('inputRead',(cm,ch)=>{ if (/\w/.test(ch.text[0]||'')&&!cm.state.completionActive) cm.showHint(hintOpts); });
+editor.addKeyMap({'Ctrl-Space':cm=>cm.showHint(hintOpts)});
+let fs=+localStorage.getItem('pylv_fs')||14;
+function applyFs(){ editor.getWrapperElement().style.fontSize=fs+'px'; editor.refresh(); }
+W({fontSize(d){ fs=Math.min(24,Math.max(10,fs+d)); localStorage.setItem('pylv_fs',fs); applyFs(); }});
+applyFs();
+editor.setOption('lineWrapping',localStorage.getItem('pylv_wrap')==='1');
+W({
+  toggleWrap(){ const v=!editor.getOption('lineWrapping'); editor.setOption('lineWrapping',v); localStorage.setItem('pylv_wrap',v?'1':'0'); toast(v?'Pārnese ieslēgta':'Pārnese izslēgta'); },
+  shareCode(){
+    let b=''; new TextEncoder().encode(editor.getValue()).forEach(x=>b+=String.fromCharCode(x));
+    const url=location.href.split('#')[0]+'#code='+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    if (url.length>8000) return toast('Kods pārāk garš kopīgošanai ar saiti — lejupielādē .PY');
+    navigator.clipboard.writeText(url).then(()=>toast('Saite nokopēta ✓'),()=>toast('Neizdevās nokopēt'));
+  }
+});
+function loadShared(){
+  const m=location.hash.match(/^#code=([\w-]+)$/); if (!m) return;
+  try {
+    const bin=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')), code=new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));
+    const n=uniqueName('kopigots.py'); files[n]=code; switchFile(n,true);
+    history.replaceState({},'',location.pathname+location.search); toast('Ielādēts kopīgotais kods');
+  } catch(e){ toast('Saite bojāta'); }
+}
+let errLine=null;
+function clearErr(){ if (errLine!==null){ try { editor.removeLineClass(errLine,'background','errline'); } catch(e){} errLine=null; } }
+function markErr(e,off){
+  clearErr(); const m=[...String(e.message||e).matchAll(/File "<exec>", line (\d+)/g)].pop(); if (!m) return;
+  const l=+m[1]-1+off; if (l<0||l>=editor.lineCount()) return;
+  errLine=l; editor.addLineClass(l,'background','errline'); editor.scrollIntoView({line:l,ch:0},80);
+}
+const load = (k,d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v==='object' ? v : d; } catch(e){ return d; } };
+const meta = load('pylv_meta',{}), tomb = load('pylv_del',{}), hist = load('pylv_hist',{});
+const pkgs = new Set(load('pylv_pkgs',[])), installed = new Set();
+const dirty = new Set(), gone = new Set(), hdirty = new Set();
+let loading = false;
+function saveAll(){ try { localStorage.setItem('pylv_files',JSON.stringify(files)); localStorage.setItem('pylv_meta',JSON.stringify(meta)); localStorage.setItem('pylv_del',JSON.stringify(tomb)); localStorage.setItem('pylv_hist',JSON.stringify(hist)); localStorage.setItem('pylv_active',active); } catch(e){ toast('Lokālā atmiņa pilna'); } }
+function persist(touched){ if (touched){ meta[touched]=Date.now(); dirty.add(touched); delete tomb[touched]; gone.delete(touched); } saveAll(); if (user) schedule(); else setSt(); }
+function setCode(n){ loading=true; editor.setValue(files[n]); loading=false; }
+function snapshot(n,code,why){ const h=hist[n]=hist[n]||[]; if (h.length&&h[0].c===code) return; h.unshift({t:Date.now(),c:code,w:why||''}); h.length=Math.min(h.length,15); hdirty.add(n); saveAll(); if (user) schedule(); }
+function deleteFile(n){ delete files[n]; delete meta[n]; delete hist[n]; dirty.delete(n); hdirty.delete(n); tomb[n]=Date.now(); gone.add(n); }
+function saveNow(){
+  snapshot(active,editor.getValue(),'saglabāts'); persist();
+  if (user){ dirty.add(active); meta[active]=meta[active]||Date.now(); cloudFlush(); toast('Saglabāts mākonī ☁'); }
+  else toast('Saglabāts lokāli — pieslēdzies, lai glabātu mākonī');
+}
+editor.on('change', () => { clearErr(); if (loading) return; const v=editor.getValue(); if (v===files[active]) return; files[active]=v; persist(active); });
+editor.on('cursorActivity', () => { const c=editor.getCursor(); $('st-right').textContent = `Rd ${c.line+1}, Kol ${c.ch+1}`; });
 
-    function renderLevelsGrid() {
-      const gridEl = document.getElementById('levels-grid');
-      gridEl.innerHTML = levels.map((lvl) => {
-        const fallback = `https://placehold.co/800x600/e2e8f0/334155?text=${encodeURIComponent(lvl.title)}`;
-        const imgSrc = lvl.img && lvl.img.trim() ? lvl.img.trim() : fallback;
-        return `
-          <a href="${lvl.url || '#'}" class="group block bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all">
-            <div class="w-full aspect-[16/9] bg-slate-100 overflow-hidden">
-              <img src="${imgSrc}" onerror="this.onerror=null; this.src='${fallback}';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-            </div>
-            <div class="p-4 flex items-center justify-between">
-              <h2 class="font-semibold text-slate-900">${lvl.title}</h2>
-              <i class="fa-solid fa-chevron-right text-slate-400 group-hover:translate-x-1 transition-transform"></i>
-            </div>
-          </a>
-        `;
-      }).join('');
-    }
+function renderTabs(){
+  $('tabs').innerHTML = Object.keys(files).map(n => `<div class="tab ${n===active?'active':''}" data-n="${esc(n)}"><span>${esc(n)}</span><span class="x" data-x="${esc(n)}">×</span></div>`).join('');
+  $('fname').textContent = active;
+}
+$('tabs').addEventListener('click', e => {
+  const x = e.target.dataset.x, t = e.target.closest('.tab');
+  if (x !== undefined) return closeFile(x);
+  if (t) switchFile(t.dataset.n);
+});
+function switchFile(n,isNew){ files[active]=editor.getValue(); active=n; setCode(n); renderTabs(); persist(isNew?n:null); editor.focus(); }
+function uniqueName(base){ let n=base, i=2; const [b,ext]=base.includes('.')?[base.replace(/\.[^.]+$/,''),'.'+base.split('.').pop()]:[base,'.py']; while(n in files) n=`${b}_${i++}${ext}`; return n; }
+function closeFile(n){
+  if (Object.keys(files).length<2) return toast('Jābūt vismaz vienam failam');
+  if (!confirm(`Dzēst ${n}?`)) return;
+  deleteFile(n); if (n===active){ active=Object.keys(files)[0]; setCode(active); }
+  renderTabs(); persist(); if (user) renderCloudList();
+}
+function renameFile(o,n){ files[n]=files[o]; hist[n]=hist[o]||[]; const was=active===o; deleteFile(o); if (was) active=n; persist(n); hdirty.add(n); renderTabs(); if (user) renderCloudList(); }
+$('tabs').addEventListener('dblclick', e => {
+  const t=e.target.closest('.tab'); if (!t) return; const o=t.dataset.n;
+  let n=(prompt('Jauns nosaukums:',o)||'').trim(); if (!n||n===o) return;
+  if (!/\.py$/i.test(n)) n+='.py'; if (n in files) return toast('Tāds fails jau ir');
+  renameFile(o,n);
+});
+function openHistory(){
+  const h=hist[active]||[]; $('hist-file').textContent=active;
+  $('hist-list').innerHTML = h.length ? h.map((v,i)=>`<div class="wi" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${new Date(v.t).toLocaleString('lv-LV')} · ${v.c.split('\n').length} rd${v.w?' · '+esc(v.w):''}</span><button class="btn" data-r="${i}">Atjaunot</button></div>`).join('') : '<div class="sys">Vēsture vēl tukša — versijas veidojas, palaižot kodu vai nospiežot Ctrl+S.</div>';
+  openModal('hist-modal');
+}
+$('hist-list').addEventListener('click', e => {
+  const i=e.target.dataset.r; if (i===undefined) return; const v=(hist[active]||[])[+i]; if (!v) return;
+  snapshot(active,editor.getValue(),'pirms atjaunošanas'); files[active]=v.c; setCode(active); persist(active); closeModal('hist-modal'); toast('Versija atjaunota ✓');
+});
+$('cloud-list').addEventListener('click', e => { const n=e.target.closest('.wi')?.dataset.n; if (n && n in files){ switchFile(n); closeModal('account-modal'); } });
+Object.assign(window,{openHistory});
+W({
+  createNewFile(){ let i=Object.keys(files).length+1, n; do n=`darbs_${i++}.py`; while(n in files); files[n]=`# ${n}\n`; switchFile(n,true); },
+  loadExample(k){ if (!EXAMPLES[k]) return; const n=uniqueName(`${k}.py`); files[n]=EXAMPLES[k]; switchFile(n,true); },
+  upload(){ $('upload-input').click(); },
+  handleFileUpload(e){ [...e.target.files].forEach(f => { const r=new FileReader(); r.onload=()=>{ const n=uniqueName(f.name.endsWith('.py')?f.name:f.name+'.py'); files[n]=String(r.result); switchFile(n,true); }; r.readAsText(f); }); e.target.value=''; },
+  downloadActiveFile(){ dl(new Blob([editor.getValue()],{type:'text/x-python'}),active); },
+  async downloadZip(){ const z=new JSZip(); files[active]=editor.getValue(); for (const n in files) z.file(n,files[n]); dl(await z.generateAsync({type:'blob'}),'py-lv-darbi.zip'); },
+  copyConsole(){ navigator.clipboard.writeText($('out').innerText).then(()=>toast('Nokopēts ✓'),()=>toast('Neizdevās kopēt')); },
+  clearConsole(){ $('out').textContent=''; },
+  openModal:id=>$(id).classList.add('open'), closeModal:id=>$(id).classList.remove('open')
+});
+function dl(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+document.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); saveNow(); } if (e.key==='Escape'){ document.querySelectorAll('.backdrop.open').forEach(b=>b.classList.remove('open')); $('console-modal').classList.add('hidden'); } });
 
-    // Admin konsoles vadība
-    document.getElementById('secret-logo').addEventListener('click', () => {
-      document.getElementById('console-modal').classList.remove('hidden');
-      if (isUnlocked) {
-        document.getElementById('auth-view').classList.add('hidden');
-        document.getElementById('admin-view').classList.remove('hidden');
-        renderAdminList();
-      } else {
-        document.getElementById('auth-view').classList.remove('hidden');
-        document.getElementById('admin-view').classList.add('hidden');
-      }
-    });
-    document.getElementById('close-modal').addEventListener('click', () => document.getElementById('console-modal').classList.add('hidden'));
+/* ---------- Izmēru maiņa ---------- */
+(() => {
+  const r=$('resizer'), p=$('editor-pane'), w=$('workspace'); let on=false;
+  r.addEventListener('pointerdown', e => { on=true; r.classList.add('drag'); r.setPointerCapture(e.pointerId); });
+  r.addEventListener('pointermove', e => { if(!on) return; const b=w.getBoundingClientRect(); p.style.width=Math.min(Math.max((e.clientX-b.left)/b.width*100,20),80)+'%'; editor.refresh(); });
+  r.addEventListener('pointerup', () => { on=false; r.classList.remove('drag'); });
+})();
 
-    document.getElementById('auth-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const pass = document.getElementById('pass-input').value.trim();
-      if (pass === SECRET_CODE) {
-        isUnlocked = true;
-        document.getElementById('auth-view').classList.add('hidden');
-        document.getElementById('admin-view').classList.remove('hidden');
-        renderAdminList();
-      } else {
-        document.getElementById('admin-auth-error').classList.remove('hidden');
-      }
-    });
+/* ---------- Python (Pyodide) ---------- */
+let pyodide = null, running = false;
+const out = $('out');
+function print(txt, cls){ const d=document.createElement('div'); if(cls) d.className=cls; d.textContent=txt; out.appendChild(d); out.scrollTop=out.scrollHeight; }
+async function initPython(){
+  try {
+    pyodide = await loadPyodide();
+    pyodide.setStdout({batched: m => print(m)});
+    pyodide.setStderr({batched: m => print(m,'err')});
+    pyodide.setStdin({stdin: () => { const v = prompt('Ievadi (input):'); print('> ' + (v ?? ''), 'sys'); return v ?? ''; }});
+    $('py-dot').classList.add('ready'); $('run-btn').disabled=false;
+    out.textContent=''; print('Python gatavs ✓  (Ctrl+Enter — palaist)','sys');
+  } catch(e){ print('Neizdevās ielādēt Python: '+e.message,'err'); }
+}
+const pyP = initPython();
+W({
+  async runCode(){
+    if (!pyodide || running) return;
+    running = true; $('run-btn').disabled = true; $('py-dot').classList.add('busy'); out.textContent='';
+    const t0 = performance.now();
+    const full=editor.getValue(), sel=editor.getSelection(), code=sel||full, off=sel?editor.getCursor('from').line:0, fn=active; let ok=true;
+    clearErr(); const g=pyodide.globals.get('dict')(); g.set('__name__','__main__');
+    try { if (sel) print('▶ izpilda atlasīto kodu','sys'); await pyodide.runPythonAsync(code,{globals:g}); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
+    catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); }
+    try { g.destroy(); } catch(e){}
+    snapshot(fn,full,ok?'palaists ✓':'kļūda'); running=false; $('run-btn').disabled=false; $('py-dot').classList.remove('busy');
+  },
+  async installPkg(){
+    const n=$('pkg-name').value.trim(); if(!n||!pyodide) return toast('Python vēl nav gatavs');
+    toast('Instalē '+n+'...');
+    try { await pyodide.loadPackage('micropip'); await pyodide.pyimport('micropip').install(n); addPkg(n); toast(n+' uzstādīts ✓'); print(`Pakotne ${n} uzstādīta`,'sys'); closeModal('pkg-modal'); }
+    catch(e){ toast('Kļūda: '+String(e.message).slice(0,80)); }
+  }
+});
 
-    function renderAdminList() {
-      document.getElementById('admin-levels-list').innerHTML = levels.map((lvl, idx) => `
-        <div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2">
-          <input type="text" value="${lvl.title}" onchange="levels[${idx}].title=this.value; saveLevelsDB();" class="w-full px-2 py-1 border rounded text-sm">
-          <input type="text" value="${lvl.url}" onchange="levels[${idx}].url=this.value; saveLevelsDB();" class="w-full px-2 py-1 border rounded text-xs">
-          <input type="text" value="${lvl.img}" onchange="levels[${idx}].img=this.value; saveLevelsDB();" class="w-full px-2 py-1 border rounded text-xs">
-          <button onclick="levels.splice(${idx},1); saveLevelsDB(); renderAdminList(); renderLevelsGrid();" class="text-xs text-red-600">Dzēst</button>
-        </div>
-      `).join('');
-    }
+/* ---------- Firebase konts ---------- */
+const app = initializeApp({apiKey:"AIzaSyCNqymxyT3pQuYSMDVReyPggyyKleovjdU",authDomain:"chat-f5a23.firebaseapp.com",databaseURL:"https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app",projectId:"chat-f5a23"});
+const auth = getAuth(app), rtdb = getDatabase(app);
+let user = null;
+const enc = n => encodeURIComponent(n).replace(/\./g,'%2E'), dec = n => { try { return decodeURIComponent(n); } catch(e){ return n; } };
+const base = () => `py_users/${user.uid}/`;
+let syncing=false, cloudTimer;
+function setSt(s){ const e=$('cloud-st'); e.textContent = !user ? '☁ lokāli' : (s || ((dirty.size||gone.size||hdirty.size) ? '☁ nesaglabāts…' : '☁ saglabāts ✓')); }
+function schedule(){ clearTimeout(cloudTimer); cloudTimer=setTimeout(cloudFlush,1500); setSt(); }
+async function cloudFlush(){
+  clearTimeout(cloudTimer);
+  if (!user||syncing||!(dirty.size||gone.size||hdirty.size)) return setSt();
+  if (!navigator.onLine) return setSt('☁ bezsaistē — saglabās vēlāk');
+  syncing=true; setSt('☁ saglabā…'); let ok=true;
+  try {
+    for (const n of [...dirty]){ if (!(n in files)){ dirty.delete(n); continue; } const t=meta[n]||Date.now(); await set(ref(rtdb,`${base()}files/${enc(n)}`),{code:files[n],t}); if (meta[n]===t||!(n in meta)) dirty.delete(n); }
+    for (const n of [...gone]){ await remove(ref(rtdb,`${base()}files/${enc(n)}`)); await remove(ref(rtdb,`${base()}hist/${enc(n)}`)); await set(ref(rtdb,`${base()}deleted/${enc(n)}`),tomb[n]||Date.now()); gone.delete(n); }
+    for (const n of [...hdirty]){ if (hist[n]) await set(ref(rtdb,`${base()}hist/${enc(n)}`),hist[n]); hdirty.delete(n); }
+  } catch(e){ ok=false; console.error(e); setSt('☁ kļūda — mēģinās vēlreiz'); cloudTimer=setTimeout(cloudFlush,8000); }
+  syncing=false; if (ok){ if (dirty.size||gone.size||hdirty.size) schedule(); else setSt(); }
+}
+function renderCloudList(){ $('cloud-list').innerHTML = Object.keys(files).map(n=>`<div class="wi" data-n="${esc(n)}" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><span>☁ ${esc(n)}</span><span style="color:var(--muted)">${meta[n]?new Date(meta[n]).toLocaleString('lv-LV'):''}</span></div>`).join(''); }
+async function cloudSync(){
+  setSt('☁ sinhronizē…');
+  try {
+    const [fs,ds,hs,ps] = await Promise.all(['files','deleted','hist','pkgs'].map(k=>get(ref(rtdb,base()+k))));
+    const cf=fs.val()||{}, cd=ds.val()||{}, ch=hs.val()||{}, remote={};
+    for (const k in cf){ const v=cf[k]; remote[dec(k)] = typeof v==='string' ? {code:v,t:0} : v; }
+    for (const k in cd){ const n=dec(k), t=cd[k]; tomb[n]=Math.max(tomb[n]||0,t); if (remote[n]&&remote[n].t<t) delete remote[n]; if (n in files&&(meta[n]||0)<t){ delete files[n]; delete meta[n]; } }
+    for (const n in remote){ const r=remote[n], lt=meta[n]||0;
+      if (!(n in files)||lt<r.t){ if (lt&&n in files&&files[n]!==r.code) snapshot(n,files[n],'pirms sinhronizācijas'); files[n]=r.code; meta[n]=r.t; }
+      else if (lt>r.t) dirty.add(n); }
+    for (const n in files) if (!(n in remote)){ if (!meta[n]) meta[n]=Date.now(); dirty.add(n); }
+    for (const n in tomb) if (!(n in files) && (cd[enc(n)]||0)<tomb[n]) gone.add(n);
+    for (const k in ch){ const n=dec(k), rem=Array.isArray(ch[k])?ch[k]:Object.values(ch[k]||{}), seen=new Set();
+      hist[n]=[...(hist[n]||[]),...rem].filter(v=>v&&!seen.has(v.t)&&seen.add(v.t)).sort((a,b)=>b.t-a.t).slice(0,15);
+      if (hist[n].length>rem.length) hdirty.add(n); }
+    for (const n in hist) if (n in files && !(enc(n) in ch)) hdirty.add(n);
+    const rp=ps.val()||[]; rp.forEach(p=>pkgs.add(p));
+    if (pkgs.size!==rp.length) set(ref(rtdb,base()+'pkgs'),[...pkgs]).catch(()=>{});
+    localStorage.setItem('pylv_pkgs',JSON.stringify([...pkgs]));
+    if (!Object.keys(files).length){ files['darbs_1.py']="print('Sveika pasaule!')\n"; meta['darbs_1.py']=Date.now(); dirty.add('darbs_1.py'); }
+    if (!(active in files)) active=Object.keys(files)[0];
+    setCode(active); renderTabs(); saveAll(); renderCloudList(); cloudFlush(); restorePkgs();
+  } catch(e){ console.error(e); setSt('☁ kļūda — nevar sinhronizēt'); toast('Mākoņa kļūda: '+(e.code||e.message)); }
+}
+function addPkg(n){ pkgs.add(n); installed.add(n); localStorage.setItem('pylv_pkgs',JSON.stringify([...pkgs])); if (user) set(ref(rtdb,base()+'pkgs'),[...pkgs]).catch(()=>{}); }
+async function restorePkgs(){
+  await pyP; if (!pyodide) return; const todo=[...pkgs].filter(p=>!installed.has(p)); if (!todo.length) return;
+  print('Atjauno pakotnes: '+todo.join(', ')+' ...','sys');
+  try { await pyodide.loadPackage('micropip'); const mp=pyodide.pyimport('micropip'); for (const p of todo){ try { await mp.install(p); installed.add(p); } catch(e){ print('Neizdevās uzstādīt: '+p,'err'); } } print('Pakotnes gatavas ✓','sys'); } catch(e){ console.error(e); }
+}
+addEventListener('online',()=>cloudFlush());
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) cloudFlush(); });
+addEventListener('beforeunload',e=>{ if (user&&(dirty.size||gone.size||hdirty.size)){ cloudFlush(); e.preventDefault(); e.returnValue=''; } });
+onAuthStateChanged(auth, u => {
+  user = u;
+  $('auth-form').classList.toggle('hidden', !!u); $('auth-in').classList.toggle('hidden', !u);
+  $('account-btn').textContent = u ? '🟢 ' + u.email.split('@')[0] : '🔒 ' + I18N[lang].acc;
+  if (u){ $('user-info').textContent='✓ Pieslēgts: '+u.email; closeModal('account-modal'); cloudSync(); } else setSt();
+});
+const authErr = e => { const m={'auth/invalid-credential':'Nepareizs e-pasts vai parole.','auth/email-already-in-use':'Šis e-pasts jau reģistrēts.','auth/weak-password':'Parole pārāk vāja (min. 6 simboli).','auth/invalid-email':'Nederīgs e-pasts.'}; const b=$('auth-error'); b.textContent=m[e.code]||e.message; b.style.display='block'; };
+W({
+  async handleLogin(){ try { await signInWithEmailAndPassword(auth,$('auth-email').value.trim(),$('auth-pass').value); } catch(e){ authErr(e); } },
+  async handleRegister(){ try { await createUserWithEmailAndPassword(auth,$('auth-email').value.trim(),$('auth-pass').value); toast('Konts izveidots ✓'); } catch(e){ authErr(e); } },
+  async handleLogout(){ await cloudFlush(); if ((dirty.size||gone.size||hdirty.size) && !confirm('Ir nesaglabātas izmaiņas mākonī. Tomēr izrakstīties?')) return; dirty.clear(); gone.clear(); hdirty.clear(); await signOut(auth); ['files','meta','del','hist','active','pkgs'].forEach(k=>localStorage.removeItem('pylv_'+k)); location.reload(); }
+});
 
-    window.saveLevelsDB = async function() {
-      await fetch(FIREBASE_DB_URL, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(levels) });
-      renderLevelsGrid();
-    }
-
-    // --- PYTHON REDAKTORA UN FIREBASE KONTA LOGIKA ---
-    const firebaseConfig = {
-      apiKey: "AIzaSyCNqymxyT3pQuYSMDVReyPggyyKleovjdU",
-      authDomain: "chat-f5a23.firebaseapp.com",
-      databaseURL: "https://chat-f5a23-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "chat-f5a23"
-    };
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const rtdb = getDatabase(app);
-
-    let currentUser = null;
-    let files = JSON.parse(localStorage.getItem("pylv_files") || "null") || { "darbs_1.py": "print('Sveika pasaule!')" };
-    let activeFile = Object.keys(files)[0];
-
-    const editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
-      mode: "python", lineNumbers: true, autoCloseBrackets: true, matchBrackets: true
-    });
-    editor.setValue(files[activeFile]);
-    editor.on("change", () => { files[activeFile] = editor.getValue(); localStorage.setItem("pylv_files", JSON.stringify(files)); });
-
-    window.switchFile = (name) => { activeFile = name; editor.setValue(files[name]); renderTabs(); };
-    window.createNewFile = () => {
-      let name = `darbs_${Object.keys(files).length + 1}.py`;
-      files[name] = `# ${name}\n`;
-      switchFile(name);
-    };
-    function renderTabs() {
-      document.getElementById("tabs-bar").innerHTML = Object.keys(files).map(name => `
-        <div class="tab ${name === activeFile ? 'active' : ''}" onclick="switchFile('${name}')"><span>${name}</span></div>
-      `).join('');
-    }
-    renderTabs();
-
-    let pyodide = null;
-    async function initPython() {
-      pyodide = await loadPyodide();
-      document.getElementById("py-dot").classList.add("ready");
-      document.getElementById("run-btn").disabled = false;
-    }
-    initPython();
-
-    window.runCode = async function() {
-      if (!pyodide) return;
-      document.getElementById("console-output").innerHTML = "";
-      pyodide.setStdout({ batched: (msg) => {
-        document.getElementById("console-output").innerHTML += msg + "\n";
-      }});
-      try { await pyodide.runPythonAsync(files[activeFile]); } catch(e) { document.getElementById("console-output").innerHTML += e; }
-    };
-
-    window.openAccountModal = () => document.getElementById("account-modal").classList.add("open");
-    window.closeModal = (id) => document.getElementById(id).classList.remove("open");
-    window.continueOffline = () => closeModal("account-modal");
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      if (user) {
-        closeModal("account-modal");
-        document.getElementById("account-btn").innerHTML = `🟢 ${user.email.split('@')[0]}`;
-      }
-    });
-
-    window.handleFirebaseLogin = async function() {
-      const email = document.getElementById("auth-email").value;
-      const pass = document.getElementById("auth-pass").value;
-      try { await signInWithEmailAndPassword(auth, email, pass); } catch(e) { alert(e.message); }
-    };
-    window.handleFirebaseLogout = async function() { await signOut(auth); location.reload(); };
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2500);
-    }
-
-    // Sākotnējā maršrutēšanas pārbaude lapas ielādes brīdī
-    handleRouting();
-  </script>
+applyLang(); renderTabs(); route(); setSt(); pyP.then(restorePkgs); loadShared(); addEventListener('hashchange',loadShared);
+</script>
 </body>
 </html>
