@@ -744,14 +744,64 @@
       return translations[currentLang][key] || key;
     }
 
+    // === URL Ceļu (Routing) sinhronizācija ===
+    function syncUrlPath(replace = false) {
+      const langPrefix = currentLang === "en" ? "/en" : "";
+      const filePart = activeFile ? "/" + encodeURIComponent(activeFile) : "";
+      const targetPath = (langPrefix + filePart) || "/";
+      if (window.location.pathname !== targetPath) {
+        if (replace) {
+          window.history.replaceState({ file: activeFile, lang: currentLang }, "", targetPath);
+        } else {
+          window.history.pushState({ file: activeFile, lang: currentLang }, "", targetPath);
+        }
+      }
+    }
+
+    function applyUrlRoute(createIfMissing = false) {
+      const segments = window.location.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+      if (segments.length === 0) return;
+
+      let idx = 0;
+      if (segments[0] === "en" || segments[0] === "lv") {
+        currentLang = segments[0];
+        localStorage.setItem("pylv_lang", currentLang);
+        idx = 1;
+      }
+
+      if (segments[idx]) {
+        let reqFile = segments[idx];
+        if (!reqFile.endsWith(".py")) reqFile += ".py";
+        if (files[reqFile]) {
+          activeFile = reqFile;
+        } else if (createIfMissing) {
+          files[reqFile] = `# ${reqFile}\n`;
+          activeFile = reqFile;
+          saveLocal();
+        }
+      }
+    }
+
+    window.addEventListener("popstate", () => {
+      applyUrlRoute(false);
+      updateTexts();
+      if (files[activeFile]) {
+        editor.setValue(files[activeFile]);
+        renderTabs();
+      }
+    });
+
     window.toggleLanguage = function() {
       currentLang = currentLang === "lv" ? "en" : "lv";
       localStorage.setItem("pylv_lang", currentLang);
+      document.documentElement.lang = currentLang;
       updateTexts();
+      syncUrlPath();
       showToast(currentLang === "en" ? "Language switched to English" : "Valoda nomainīta uz latviešu");
     };
 
     function updateTexts() {
+      document.documentElement.lang = currentLang;
       document.getElementById("py-dot").title = t("brandDot");
       document.getElementById("btn-new-work").textContent = t("newWork");
       document.getElementById("opt-examples").textContent = t("examples");
@@ -841,6 +891,9 @@ print("1\\t2\\t3\\t4\\t5")
 
     let files = JSON.parse(localStorage.getItem("pylv_files") || "null") || { ...DEFAULT_FILES };
     let activeFile = localStorage.getItem("pylv_active") || Object.keys(files)[0] || "darbs_1.py";
+    
+    // Nolasām URL ceļu pirms ielādes
+    applyUrlRoute(true);
     if (!files[activeFile]) activeFile = Object.keys(files)[0];
 
     // === CodeMirror inicializācija ===
@@ -877,7 +930,7 @@ print("1\\t2\\t3\\t4\\t5")
 
     editor.on("cursorActivity", () => {
       const pos = editor.getCursor();
-      document.getElementById("status-cursor").textContent = `Rinda ${pos.line + 1}, Kol ${pos.ch + 1}`;
+      document.getElementById("status-cursor").textContent = currentLang === "en" ? `Line ${pos.line + 1}, Col ${pos.ch + 1}` : `Rinda ${pos.line + 1}, Kol ${pos.ch + 1}`;
     });
 
     // === UI un Cilnes ===
@@ -889,7 +942,7 @@ print("1\\t2\\t3\\t4\\t5")
         tab.className = `tab ${name === activeFile ? "active" : ""}`;
         tab.onclick = () => switchFile(name);
         tab.ondblclick = () => renameFile(name);
-        tab.title = "Klikšķini, lai atvērtu · Dubultklikšķis, lai pārsauktu";
+        tab.title = currentLang === "en" ? "Click to open · Double-click to rename" : "Klikšķini, lai atvērtu · Dubultklikšķis, lai pārsauktu";
 
         const label = document.createElement("span");
         label.textContent = name;
@@ -907,7 +960,8 @@ print("1\\t2\\t3\\t4\\t5")
         }
         bar.appendChild(tab);
       });
-      document.getElementById("active-filename").textContent = `${activeFile} (${Object.keys(files).length} darbi)`;
+      const countText = currentLang === "en" ? `${Object.keys(files).length} works` : `${Object.keys(files).length} darbi`;
+      document.getElementById("active-filename").textContent = `${activeFile} (${countText})`;
     }
 
     window.switchFile = function(name) {
@@ -916,17 +970,19 @@ print("1\\t2\\t3\\t4\\t5")
       localStorage.setItem("pylv_active", activeFile);
       editor.setValue(files[activeFile]);
       renderTabs();
+      syncUrlPath();
     };
 
     window.createNewFile = function() {
       let idx = Object.keys(files).length + 1;
       let name = `darbs_${idx}.py`;
       while (files[name]) { idx++; name = `darbs_${idx}.py`; }
-      const custom = prompt("Jaunā darba / faila nosaukums:", name);
+      const promptText = currentLang === "en" ? "New work / file name:" : "Jaunā darba / faila nosaukums:";
+      const custom = prompt(promptText, name);
       if (!custom) return;
       const cleanName = custom.endsWith(".py") ? custom : `${custom}.py`;
       if (files[cleanName]) {
-        showToast("Darbs ar šādu nosaukumu jau eksistē!");
+        showToast(currentLang === "en" ? "A work with this name already exists!" : "Darbs ar šādu nosaukumu jau eksistē!");
         return;
       }
       files[cleanName] = `# ${cleanName}\n`;
@@ -936,11 +992,12 @@ print("1\\t2\\t3\\t4\\t5")
     };
 
     window.renameFile = function(oldName) {
-      const next = prompt("Jaunais darba nosaukums:", oldName);
+      const promptText = currentLang === "en" ? "New work name:" : "Jaunais darba nosaukums:";
+      const next = prompt(promptText, oldName);
       if (!next || next === oldName) return;
       const cleanName = next.endsWith(".py") ? next : `${next}.py`;
       if (files[cleanName]) {
-        showToast("Darbs ar šādu nosaukumu jau eksistē!");
+        showToast(currentLang === "en" ? "A work with this name already exists!" : "Darbs ar šādu nosaukumu jau eksistē!");
         return;
       }
       files[cleanName] = files[oldName];
@@ -949,11 +1006,13 @@ print("1\\t2\\t3\\t4\\t5")
       saveLocal();
       scheduleCloudSync();
       renderTabs();
+      syncUrlPath();
     };
 
     window.deleteFile = function(name) {
       if (Object.keys(files).length <= 1) return;
-      if (!confirm(`Dzēst darbu "${name}"?`)) return;
+      const confirmText = currentLang === "en" ? `Delete work "${name}"?` : `Dzēst darbu "${name}"?`;
+      if (!confirm(confirmText)) return;
       delete files[name];
       if (activeFile === name) activeFile = Object.keys(files)[0];
       saveLocal();
@@ -987,8 +1046,8 @@ print("1\\t2\\t3\\t4\\t5")
         row.innerHTML = `
           <span style="cursor:pointer; flex:1;" onclick="switchFile('${name}'); closeModal('account-modal');">${name}</span>
           <div style="display:flex; gap:6px;">
-            <button class="icon-btn" style="padding:2px 6px;" onclick="renameFile('${name}'); renderModalWorksList();">Pārsaukt</button>
-            ${Object.keys(files).length > 1 ? `<button class="icon-btn" style="padding:2px 6px; color:var(--red);" onclick="deleteFile('${name}'); renderModalWorksList();">Dzēst</button>` : ""}
+            <button class="icon-btn" style="padding:2px 6px;" onclick="renameFile('${name}'); renderModalWorksList();">${currentLang === "en" ? "Rename" : "Pārsaukt"}</button>
+            ${Object.keys(files).length > 1 ? `<button class="icon-btn" style="padding:2px 6px; color:var(--red);" onclick="deleteFile('${name}'); renderModalWorksList();">${currentLang === "en" ? "Delete" : "Dzēst"}</button>` : ""}
           </div>
         `;
         list.appendChild(row);
@@ -1005,7 +1064,7 @@ print("1\\t2\\t3\\t4\\t5")
 
     window.continueOffline = function() {
       closeModal("account-modal");
-      showToast("Turpini darbu lokālajā režīmā");
+      showToast(currentLang === "en" ? "Continuing in local mode" : "Turpini darbu lokālajā režīmā");
     };
 
     window.handleFirebaseLogin = async function() {
@@ -1016,9 +1075,9 @@ print("1\\t2\\t3\\t4\\t5")
       if (!email || !pass) return;
       try {
         await signInWithEmailAndPassword(auth, email, pass);
-        showToast("Veiksmīgi pieslēdzies savam mākonim!");
+        showToast(currentLang === "en" ? "Successfully signed in to your cloud!" : "Veiksmīgi pieslēdzies savam mākonim!");
       } catch (e) {
-        errBox.textContent = "Kļūda pieslēdzoties: " + e.message;
+        errBox.textContent = (currentLang === "en" ? "Sign in error: " : "Kļūda pieslēdzoties: ") + e.message;
         errBox.style.display = "block";
       }
     };
@@ -1029,27 +1088,27 @@ print("1\\t2\\t3\\t4\\t5")
       const errBox = document.getElementById("auth-error");
       errBox.style.display = "none";
       if (!email || pass.length < 6) {
-        errBox.textContent = "Ievadi derīgu e-pastu un paroli (vismaz 6 simboli).";
+        errBox.textContent = currentLang === "en" ? "Enter a valid email and password (at least 6 characters)." : "Ievadi derīgu e-pastu un paroli (vismaz 6 simboli).";
         errBox.style.display = "block";
         return;
       }
       try {
         await createUserWithEmailAndPassword(auth, email, pass);
-        showToast("Konts izveidots! Tavs privātais mākonis ir gatavs.");
+        showToast(currentLang === "en" ? "Account created! Your private cloud is ready." : "Konts izveidots! Tavs privātais mākonis ir gatavs.");
       } catch (e) {
-        errBox.textContent = "Kļūda reģistrējoties: " + e.message;
+        errBox.textContent = (currentLang === "en" ? "Registration error: " : "Kļūda reģistrējoties: ") + e.message;
         errBox.style.display = "block";
       }
     };
 
     window.handleFirebaseLogout = async function() {
       await signOut(auth);
-      showToast("Izrakstījies no konta");
+      showToast(currentLang === "en" ? "Signed out" : "Izrakstījies no konta");
     };
 
     window.syncFromFirebase = async function(forceOverwrite = false) {
       if (!currentUser) return;
-      document.getElementById("status-sync").textContent = "Mākonis: Ielādē...";
+      document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Loading..." : "Mākonis: Ielādē...";
       try {
         const snap = await get(ref(rtdb, `users/${currentUser.uid}/py_files`));
         if (snap.exists()) {
@@ -1058,9 +1117,11 @@ print("1\\t2\\t3\\t4\\t5")
           if (forceOverwrite || isDefaultOnly) {
             files = cloudFiles;
             saveLocal();
-            switchFile(Object.keys(files)[0]);
+            applyUrlRoute(false);
+            if (!files[activeFile]) activeFile = Object.keys(files)[0];
+            switchFile(activeFile);
             updateTexts();
-            showToast(`Ielādēti ${Object.keys(files).length} darbi no tava mākoņa!`);
+            showToast(currentLang === "en" ? `Loaded ${Object.keys(files).length} works from cloud!` : `Ielādēti ${Object.keys(files).length} darbi no tava mākoņa!`);
           } else {
             files = { ...cloudFiles, ...files };
             saveLocal();
@@ -1072,13 +1133,13 @@ print("1\\t2\\t3\\t4\\t5")
         }
         document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
       } catch (e) {
-        document.getElementById("status-sync").textContent = "Mākonis: Kļūda ielādējot";
+        document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Load error" : "Mākonis: Kļūda ielādējot";
       }
     };
 
     function scheduleCloudSync() {
       if (!currentUser) return;
-      document.getElementById("status-sync").textContent = "Mākonis: Saglabā...";
+      document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Saving..." : "Mākonis: Saglabā...";
       clearTimeout(syncTimer);
       syncTimer = setTimeout(pushToFirebase, 900);
     }
@@ -1090,7 +1151,7 @@ print("1\\t2\\t3\\t4\\t5")
         document.getElementById("status-sync").textContent = `${t("storageCloud")}${currentUser.email}`;
         document.getElementById("account-btn").innerHTML = `🟢 ${currentUser.email.split('@')[0]} (${Object.keys(files).length})`;
       } catch (e) {
-        document.getElementById("status-sync").textContent = "Mākonis: Kļūda saglabājot";
+        document.getElementById("status-sync").textContent = currentLang === "en" ? "Cloud: Save error" : "Mākonis: Kļūda saglabājot";
       }
     }
 
@@ -1109,7 +1170,7 @@ print("1\\t2\\t3\\t4\\t5")
         clearConsole();
         appendConsole((currentLang === "en" ? "Python 3.11 ready. Press Ctrl+Enter to run.\n" : "Python 3.11 gatavs darbam. Nospied Ctrl+Enter, lai palaistu.\n"), "line-sys");
       } catch (err) {
-        appendConsole("Neizdevās ielādēt Python dzinēju: " + err.message, "line-err");
+        appendConsole((currentLang === "en" ? "Failed to load Python engine: " : "Neizdevās ielādēt Python dzinēju: ") + err.message, "line-err");
       }
     }
 
@@ -1254,16 +1315,16 @@ except ImportError:
       const btn = document.getElementById("pkg-install-btn");
       btn.disabled = true;
       btn.textContent = currentLang === "en" ? "Installing..." : "Instalē...";
-      appendConsole(`Instalē pakotni '${pkg}'...\n`, "line-sys");
+      appendConsole((currentLang === "en" ? `Installing package '${pkg}'...\n` : `Instalē pakotni '${pkg}'...\n`), "line-sys");
       try {
         await pyodide.loadPackage("micropip");
         const micropip = pyodide.pyimport("micropip");
         await micropip.install(pkg);
-        appendConsole(`Pakotne '${pkg}' veiksmīgi uzinstalēta!\n`, "line-sys");
-        showToast(`${pkg} uzinstalēts!`);
+        appendConsole((currentLang === "en" ? `Package '${pkg}' installed successfully!\n` : `Pakotne '${pkg}' veiksmīgi uzinstalēta!\n`), "line-sys");
+        showToast(currentLang === "en" ? `${pkg} installed!` : `${pkg} uzinstalēts!`);
         closeModal("pkg-modal");
       } catch (e) {
-        appendConsole(`Kļūda instalējot '${pkg}': ${e.message}\n`, "line-err");
+        appendConsole((currentLang === "en" ? `Error installing '${pkg}': ` : `Kļūda instalējot '${pkg}': `) + e.message + "\n", "line-err");
       } finally {
         btn.disabled = false;
         btn.textContent = t("install");
@@ -1295,7 +1356,7 @@ except ImportError:
           saveLocal();
           scheduleCloudSync();
           switchFile(fname);
-          showToast(`Ielādēts: ${fname}`);
+          showToast(currentLang === "en" ? `Loaded: ${fname}` : `Ielādēts: ${fname}`);
         };
         reader.readAsText(file);
       });
@@ -1430,6 +1491,7 @@ except ImportError:
 
     updateTexts();
     renderTabs();
+    syncUrlPath(true);
     initPython();
   </script>
 </body>
