@@ -74,8 +74,6 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
 #editor-wrap{flex:1;min-height:0;display:flex}#editor-wrap .CodeMirror{width:100%}
 #out{flex:1;padding:14px;overflow-y:auto;font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word}
 .err{color:var(--red)}.sys{color:var(--muted);font-size:12px}
-.con-in-row{display:flex;align-items:center;gap:4px;margin-top:2px}
-.con-in{background:transparent;border:0;border-bottom:1px solid var(--accent);color:var(--text);font:inherit;flex:1;outline:none;padding:1px 2px}
 .status{height:24px;background:var(--surface);border-top:1px solid var(--border);padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
 .backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;z-index:100;padding:16px}
 .backdrop.open{display:flex}
@@ -188,7 +186,7 @@ import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, si
 import { getDatabase, ref, set, get, remove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u) ? u : '#';
 const W = o => Object.assign(window, o);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2500)}
@@ -413,48 +411,12 @@ plt.show = _show
 W({ showPlot(b){ const i=document.createElement('img'); i.src='data:image/png;base64,'+b; i.alt='grafiks'; i.style.cssText='max-width:100%;background:#fff;border-radius:8px;margin:6px 0;display:block'; out.appendChild(i); out.scrollTop=out.scrollHeight; } });
 const out = $('out');
 function print(txt, cls){ const d=document.createElement('div'); if(cls) d.className=cls; d.textContent=txt; out.appendChild(d); while (out.childElementCount>3000) out.firstChild.remove(); out.scrollTop=out.scrollHeight; }
-function consoleInput(promptText = '') {
-  return new Promise(resolve => {
-    const row = document.createElement('div');
-    row.className = 'con-in-row';
-    if (promptText) {
-      const lbl = document.createElement('span');
-      lbl.textContent = promptText;
-      row.appendChild(lbl);
-    }
-    const inp = document.createElement('input');
-    inp.className = 'con-in';
-    inp.type = 'text';
-    row.appendChild(inp);
-    out.appendChild(row);
-    out.scrollTop = out.scrollHeight;
-    inp.focus();
-
-    inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        const val = inp.value;
-        row.remove();
-        print((promptText || '') + val);
-        resolve(val);
-      }
-    });
-  });
-}
-W({ consoleInput });
 async function initPython(){
   try {
     pyodide = await loadPyodide();
     pyodide.setStdout({batched: m => print(m)});
     pyodide.setStderr({batched: m => print(m,'err')});
-    await pyodide.runPythonAsync(`
-import builtins
-from js import consoleInput
-
-async def _async_input(prompt=""):
-    return await consoleInput(str(prompt))
-
-builtins.input = _async_input
-`);
+    pyodide.setStdin({stdin: () => { const v = prompt('Ievadi (input):'); print('> ' + (v ?? ''), 'sys'); return v ?? ''; }});
     $('py-dot').classList.add('ready'); $('run-btn').disabled=false;
     out.textContent=''; print('Python gatavs ✓  (Ctrl+Enter — palaist)','sys');
   } catch(e){ print('Neizdevās ielādēt Python: '+e.message,'err'); }
@@ -474,8 +436,7 @@ if '' not in sys.path: sys.path.insert(0, '')
 for _m in ${JSON.stringify(mods)}: sys.modules.pop(_m, None)
 importlib.invalidate_caches()`); if (/^\s*(import|from)\s+\w/m.test(code)) await pyodide.loadPackagesFromImports(code,{messageCallback:m=>print(m,'sys'),errorCallback:()=>{}});
       if (/matplotlib/.test(code) && !mplReady){ await pyodide.loadPackage('matplotlib'); await pyodide.runPythonAsync(MPL); mplReady=true; }
-      const execCode = code.replace(/(^|[^\w.])input\s*\(/g, '$1await input(');
-      await pyodide.runPythonAsync(execCode,{globals:g}); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
+      await pyodide.runPythonAsync(code,{globals:g}); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
     catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); }
     try { g.destroy(); } catch(e){}
     snapshot(fn,full,ok?'palaists ✓':'kļūda'); running=false; $('run-btn').disabled=false; $('py-dot').classList.remove('busy');
@@ -564,4 +525,3 @@ applyLang(); renderTabs(); route(); setSt(); pyP.then(restorePkgs); loadShared()
 </script>
 </body>
 </html>
-```[cite: 2]
