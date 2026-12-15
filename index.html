@@ -216,7 +216,7 @@ function route(){
   $('editor-view').classList.toggle('hidden', lv);
   if (lv) loadLevels(); else editor.refresh();
 }
-W({openLevelsPage(){location.hash='limeni'}, openEditorView(){history.pushState({},'',location.pathname+location.search);route()}});
+W({openLevelsPage(){location.hash='limeni'}, openEditorView(){history.pushState({},'',location.pathname.replace(/\/limeni\/?$/,'/')+location.search);route()}});
 addEventListener('hashchange', route); addEventListener('popstate', route);
 
 /* ---------- Līmeņi ---------- */
