@@ -78,6 +78,11 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
 #inlabel{color:var(--accent);white-space:pre-wrap;overflow-wrap:anywhere;max-width:55%}
 #inbox{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:13px var(--mono);caret-color:var(--accent)}
 #inbox::placeholder{color:var(--muted)}
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+#out .err{border-left:3px solid var(--red);padding-left:8px;background:rgba(239,68,68,.06)}
+#out .hint{color:var(--yellow);margin:4px 0 8px;padding:6px 10px;border-radius:6px;background:rgba(234,179,8,.08);font-size:12px}
+.run:hover:not(:disabled){filter:brightness(1.12)}
+.tab{transition:background .15s,color .15s}
 .status{height:24px;background:var(--surface);border-top:1px solid var(--border);padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
 .backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;z-index:100;padding:16px}
 .backdrop.open{display:flex}
@@ -102,7 +107,7 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
       <button class="secret" onclick="openLevelsPage()" title="Līmeņi"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px"></i></button></div>
     <div class="tabs" id="tabs"></div>
     <button class="btn" onclick="createNewFile()">+ <span data-i="new">Darbs</span></button>
-    <select id="examples" class="btn" onchange="loadExample(this.value);this.value=''"><option value="" data-i="ex">Piemēri...</option><option value="hello">Sveika, pasaule</option><option value="vars">Mainīgie</option><option value="loop">Cikli</option><option value="func">Funkcijas</option><option value="class">Klases</option><option value="plot">Grafiks (matplotlib)</option></select>
+    <select id="examples" class="btn" onchange="loadExample(this.value);this.value=''"><option value="" data-i="ex">Piemēri...</option><option value="hello">Sveika, pasaule</option><option value="vars">Mainīgie</option><option value="loop">Cikli</option><option value="func">Funkcijas</option><option value="class">Klases</option><option value="plot">Grafiks (matplotlib)</option><option value="summa">Ievade (input)</option><option value="saraksts">Saraksti</option><option value="vardnica">Vārdnīcas</option><option value="kluda">Kļūdu apstrāde (try)</option><option value="spele">Spēle: uzmini skaitli</option></select>
     <button class="btn" onclick="openModal('pkg-modal')" data-i="pkg">Pakotnes</button>
     <button class="btn" id="lang-btn" onclick="toggleLanguage()">EN</button>
     <button class="btn" id="account-btn" onclick="openModal('account-modal')">🔒 <span data-i="acc">Konts</span></button>
@@ -180,7 +185,7 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
 </div></div>
 <div class="backdrop" id="keys-modal"><div class="modal">
   <h3>⌨ Īsinājumtaustiņi</h3>
-  <div style="font:12px/2 var(--mono)">Ctrl+Enter — palaist (vai atlasīto)<br>Ctrl+S — saglabāt (mākonī)<br>Ctrl+Space — papildināt kodu<br>Ctrl+F / Ctrl+G — meklēt / nākamais<br>Ctrl+Q — salocīt bloku<br>Ctrl+/ — komentēt rindu<br>Tab — 4 atstarpes<br>Dubultklikšķis uz cilnes — pārsaukt<br>Vilkt .py failu uz redaktoru — atvērt</div>
+  <div style="font:12px/2 var(--mono)">Ctrl+Enter — palaist (vai atlasīto)<br>Ctrl+S — saglabāt (mākonī)<br>Ctrl+Space — papildināt kodu<br>Ctrl+F / Ctrl+G — meklēt / nākamais<br>Ctrl+Q — salocīt bloku<br>Ctrl+/ — komentēt rindu<br>Tab / Shift+Tab — atkāpe<br>Ctrl+D — dublēt rindu<br>Alt+↑/↓ — pārvietot rindu<br>Ctrl+H — meklēt un aizvietot<br>↑/↓ ievades rindā — iepriekšējās ievades<br>Dubultklikšķis uz cilnes — pārsaukt<br>Vilkt .py failu uz redaktoru — atvērt</div>
   <div class="acts" style="margin-top:12px"><button class="btn" onclick="closeModal('keys-modal')">Aizvērt</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -272,6 +277,11 @@ const EXAMPLES = {
   func:"def fakt(n):\n    return 1 if n < 2 else n * fakt(n - 1)\n\nfor n in range(1, 8):\n    print(n, fakt(n))\n"
 };
 Object.assign(EXAMPLES,{
+  summa:"a = int(input('Pirmais skaitlis: '))\nb = int(input('Otrais skaitlis: '))\nprint(f'{a} + {b} = {a + b}')\n",
+  saraksts:"augli = ['ābols', 'banāns', 'ķirsis']\naugli.append('zemene')\nfor i, a in enumerate(augli, 1):\n    print(i, a)\nprint('Garums:', len(augli))\nprint(sorted(augli))\n",
+  vardnica:"vecumi = {'Anna': 15, 'Jānis': 17}\nvecumi['Līga'] = 16\nfor vards, v in vecumi.items():\n    print(f'{vards} ir {v} gadus vecs')\n",
+  kluda:"try:\n    n = int(input('Ievadi skaitli: '))\n    print(10 / n)\nexcept ValueError:\n    print('Tas nav skaitlis!')\nexcept ZeroDivisionError:\n    print('Nedalām ar nulli!')\n",
+  spele:"import random\n\nmerkis = random.randint(1, 20)\nmegin = 0\nwhile True:\n    s = int(input('Uzmini skaitli (1-20): '))\n    megin += 1\n    if s < merkis:\n        print('Par mazu')\n    elif s > merkis:\n        print('Par lielu')\n    else:\n        print(f'Uzminēji {megin} mēģinājumos!')\n        break\n",
   class:"class Suns:\n    def __init__(self, vards):\n        self.vards = vards\n\n    def rejat(self):\n        print(f'{self.vards}: Vau vau!')\n\nSuns('Reksis').rejat()\n",
   plot:"import matplotlib.pyplot as plt\nimport numpy as np\n\nx = np.linspace(0, 2 * np.pi, 200)\nplt.plot(x, np.sin(x), label='sin')\nplt.plot(x, np.cos(x), label='cos')\nplt.legend()\nplt.title('Sinuss un kosinuss')\nplt.show()\n"
 });
@@ -280,9 +290,10 @@ if (!files || typeof files !== 'object' || !Object.keys(files).length) files = {
 let active = localStorage.getItem('pylv_active'); if (!(active in files)) active = Object.keys(files)[0];
 
 const editor = CodeMirror.fromTextArea($('code'), {mode:'python',lineNumbers:true,autoCloseBrackets:true,matchBrackets:true,styleActiveLine:true,foldGutter:{rangeFinder:CodeMirror.fold.indent},gutters:['CodeMirror-linenumbers','CodeMirror-foldgutter'],indentUnit:4,indentWithTabs:false,
-  extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelected('add'):cm.replaceSelection('    '),'Ctrl-/':'toggleComment','Ctrl-Q':cm=>cm.foldCode(cm.getCursor()),'Ctrl-F':'findPersistent','Cmd-F':'findPersistent','Cmd-/':'toggleComment','Ctrl-Enter':()=>runCode(),'Cmd-Enter':()=>runCode()}});
+  extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelected('add'):cm.replaceSelection('    '),'Ctrl-/':'toggleComment','Ctrl-Q':cm=>cm.foldCode(cm.getCursor()),'Ctrl-F':'findPersistent','Cmd-F':'findPersistent','Cmd-/':'toggleComment','Ctrl-Enter':()=>runCode(),'Cmd-Enter':()=>runCode(),'Shift-Tab':'indentLess','Ctrl-H':'replace','Ctrl-D':cm=>{const c=cm.getCursor(),l=cm.getLine(c.line);cm.replaceRange('\n'+l,{line:c.line,ch:l.length});cm.setCursor({line:c.line+1,ch:c.ch})},'Alt-Up':cm=>moveLine(cm,-1),'Alt-Down':cm=>moveLine(cm,1)}});
+function moveLine(cm,d){const c=cm.getCursor(),a=c.line,b=a+d;if(b<0||b>=cm.lineCount())return;const x=cm.getLine(a),y=cm.getLine(b),lo=Math.min(a,b),hi=Math.max(a,b);cm.operation(()=>{cm.replaceRange(d<0?x+'\n'+y:y+'\n'+x,{line:lo,ch:0},{line:hi,ch:cm.getLine(hi).length});cm.setCursor({line:b,ch:c.ch})})}
 editor.setValue(files[active]);
-const KW='False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield print input len range int float str list dict set tuple bool sum min max abs round sorted reversed enumerate zip map filter open type isinstance append extend insert remove pop keys values items join split strip replace format lower upper random math'.split(' ');
+const KW='False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield print input len range int float str list dict set tuple bool sum min max abs round sorted reversed enumerate zip map filter open type isinstance append extend insert remove pop keys values items join split strip replace format lower upper random math randint choice shuffle uniform sqrt pi floor ceil time sleep datetime startswith endswith count index sort reverse title capitalize isdigit isalpha lstrip rstrip any all chr ord divmod pow exit self super staticmethod property'.split(' ');
 function pyHint(cm){
   const c=cm.getCursor(), t=cm.getTokenAt(c), w=t.string.slice(0,c.ch-t.start);
   if (w.length<2||!/^[A-Za-z_]\w*$/.test(w)) return;
@@ -321,6 +332,22 @@ function markErr(e,off){
   clearErr(); const m=[...String(e.message||e).matchAll(/File "<exec>", line (\d+)/g)].pop(); if (!m) return;
   const l=+m[1]-1+off; if (l<0||l>=editor.lineCount()) return;
   errLine=l; editor.addLineClass(l,'background','errline'); editor.scrollIntoView({line:l,ch:0},80);
+}
+function errHint(t){
+  const R=[[/IndentationError|unexpected indent|expected an indented block/,'Pārbaudi atkāpes — katram blokam (if, for, while, def) jābūt ar 4 atstarpēm.'],
+  [/NameError: name '(.+?)' is not defined/,'«$1» nav definēts — pārbaudi pareizrakstību un vai tas ir izveidots pirms lietošanas.'],
+  [/ZeroDivisionError/,'Dalīšana ar nulli — pārbaudi dalītāju.'],
+  [/ValueError: invalid literal for int/,'Ievadītais teksts nav vesels skaitlis — int() pieņem tikai ciparus (decimāldaļai lieto float()).'],
+  [/ValueError: could not convert string to float/,'Ievadītais teksts nav skaitlis — decimāldaļai lieto punktu, piem. 3.5.'],
+  [/TypeError: can only concatenate str/,'Tekstu nevar pielikt skaitlim — izmanto str(skaitlis) vai f-string: f"{a} {b}".'],
+  [/TypeError: unsupported operand/,'Darbība starp nesaderīgiem tipiem — input() atgriež tekstu, tāpēc lieto int() vai float().'],
+  [/IndexError/,'Indekss ārpus saraksta robežām — indeksi sākas no 0, pēdējais ir len(saraksts)-1.'],
+  [/KeyError/,'Vārdnīcā nav šādas atslēgas.'],
+  [/ModuleNotFoundError: No module named '(.+?)'/,'Modulis «$1» nav pieejams — mēģini to uzstādīt ar pogu «Pakotnes».'],
+  [/AttributeError/,'Objektam nav šādas īpašības vai metodes — pārbaudi nosaukumu un datu tipu.'],
+  [/SyntaxError/,'Sintakses kļūda — pārbaudi iekavas, pēdiņas un divpunktus (:) pēc if/for/while/def.']];
+  for (const [re,msg] of R){ const m=t.match(re); if (m) return msg.replace('$1',m[1]||''); }
+  return '';
 }
 const load = (k,d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v==='object' ? v : d; } catch(e){ return d; } };
 const meta = load('pylv_meta',{}), tomb = load('pylv_del',{}), hist = load('pylv_hist',{});
@@ -416,20 +443,21 @@ plt.show = _show
 W({ showPlot(b){ const i=document.createElement('img'); i.src='data:image/png;base64,'+b; i.alt='grafiks'; i.style.cssText='max-width:100%;background:#fff;border-radius:8px;margin:6px 0;display:block'; out.appendChild(i); out.scrollTop=out.scrollHeight; } });
 const out = $('out');
 /* ---------- input() ievades rinda konsoles apakšā ---------- */
-let inWait=null, pyRun=null;
+let inWait=null, pyRun=null, inHist=[], inIdx=0;
 function hideInput(){ inWait=null; $('inbar').classList.add('hidden'); }
 function endInput(v,abort){
   const w=inWait; if (!w) return; hideInput();
   if (abort){ print(w.p+'^C','sys'); w.rej(new Error('stop')); } else { print(w.p+v); w.res(v); }
 }
 W({ pylvInput(p){ return new Promise((res,rej)=>{
-  p=String(p??''); inWait={res,rej,p};
+  p=String(p??''); inWait={res,rej,p}; inIdx=inHist.length;
   $('inlabel').textContent=p||'›'; $('inbox').value=''; $('inbar').classList.remove('hidden');
   out.scrollTop=out.scrollHeight; $('inbox').focus();
 }); } });
 $('inbox').addEventListener('keydown', e => {
   const b=$('inbox');
-  if (e.key==='Enter'){ e.preventDefault(); endInput(b.value); }
+  if (e.key==='Enter'){ e.preventDefault(); if (b.value.trim()) inHist.push(b.value); endInput(b.value); }
+  else if (e.key==='ArrowUp'||e.key==='ArrowDown'){ e.preventDefault(); inIdx=Math.max(0,Math.min(inHist.length,inIdx+(e.key==='ArrowUp'?-1:1))); b.value=inHist[inIdx]||''; }
   else if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&b.selectionStart===b.selectionEnd){ e.preventDefault(); endInput(null,true); }
 });
 const INPUT_PY = String.raw`
@@ -601,7 +629,7 @@ for _m in ${JSON.stringify(mods)}: sys.modules.pop(_m, None)
 importlib.invalidate_caches()`); if (/^\s*(import|from)\s+\w/m.test(code)) await pyodide.loadPackagesFromImports(code,{messageCallback:m=>print(m,'sys'),errorCallback:()=>{}});
       if (/matplotlib/.test(code) && !mplReady){ await pyodide.loadPackage('matplotlib'); await pyodide.runPythonAsync(MPL); mplReady=true; }
       await execUser(code,g); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
-    catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); }
+    catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); const h=errHint(String(e.message||e)); if (h) print('💡 '+h,'hint'); }
     hideInput();
     try { g.destroy(); } catch(e){}
     snapshot(fn,full,ok?'palaists ✓':'kļūda'); running=false; $('run-btn').disabled=false; $('py-dot').classList.remove('busy');
