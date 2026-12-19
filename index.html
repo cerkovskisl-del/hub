@@ -116,12 +116,12 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
   <main class="workspace" id="workspace">
     <section class="editor-pane" id="editor-pane">
       <div class="ph"><span id="fname">darbs_1.py</span>
-        <div style="display:flex;gap:12px"><span onclick="upload()" data-i="up">Augšupielādēt</span><span onclick="shareCode()" title="Nokopē saiti ar kodu">Kopīgot</span><span onclick="toggleWrap()" title="Vārdu pārnese">Pārnese</span><span onclick="fontSize(-1)" title="Mazāks fonts">A−</span><span onclick="fontSize(1)" title="Lielāks fonts">A+</span><span onclick="downloadActiveFile()">.PY</span><span onclick="downloadZip()">ZIP</span><span onclick="cycleSyntax()" data-i="col" title="Krāsu shēma">Krāsas</span><span onclick="toggleTheme()" data-i="theme">Tēma</span></div></div>
+        <div style="display:flex;gap:12px"><span onclick="upload()" data-i="up">Augšupielādēt</span><span onclick="shareCode()" title="Nokopē saiti ar kodu">Kopīgot</span><span onclick="toggleWrap()" title="Vārdu pārnese">Pārnese</span><span onclick="fontSize(-1)" title="Mazāks fonts">A−</span><span onclick="fontSize(1)" title="Lielāks fonts">A+</span><span onclick="cleanCodeBtn()" title="Sakopt kodu (Alt+Shift+F)">Sakopt</span><span onclick="downloadActiveFile()">.PY</span><span onclick="downloadZip()">ZIP</span><span onclick="cycleSyntax()" data-i="col" title="Krāsu shēma">Krāsas</span><span onclick="toggleTheme()" data-i="theme">Tēma</span></div></div>
       <div id="editor-wrap"><textarea id="code"></textarea></div>
     </section>
     <div class="resizer" id="resizer"></div>
     <section class="console-pane">
-      <div class="ph"><span data-i="con">Konsole</span><div style="display:flex;gap:12px"><span onclick="copyConsole()" data-i="copy">Kopēt</span><span onclick="clearConsole()" data-i="clear">Notīrīt</span></div></div>
+      <div class="ph"><span data-i="con">Konsole</span><div style="display:flex;gap:12px"><span onclick="copyConsole()" data-i="copy">Kopēt</span><span onclick="downloadConsole()" title="Lejupielādēt izvadi">TXT</span><span onclick="clearConsole()" data-i="clear">Notīrīt</span></div></div>
       <div id="out"><div class="sys">Ielādē Python vidi...</div></div>
       <div id="inbar" class="hidden"><span id="inlabel"></span><input id="inbox" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Ievadi un spied Enter (Ctrl+C — apturēt)"></div>
     </section>
@@ -185,7 +185,7 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
 </div></div>
 <div class="backdrop" id="keys-modal"><div class="modal">
   <h3>⌨ Īsinājumtaustiņi</h3>
-  <div style="font:12px/2 var(--mono)">Ctrl+Enter — palaist (vai atlasīto)<br>Ctrl+S — saglabāt (mākonī)<br>Ctrl+Space — papildināt kodu<br>Ctrl+F / Ctrl+G — meklēt / nākamais<br>Ctrl+Q — salocīt bloku<br>Ctrl+/ — komentēt rindu<br>Tab / Shift+Tab — atkāpe<br>Ctrl+D — dublēt rindu<br>Alt+↑/↓ — pārvietot rindu<br>Ctrl+H — meklēt un aizvietot<br>↑/↓ ievades rindā — iepriekšējās ievades<br>Dubultklikšķis uz cilnes — pārsaukt<br>Vilkt .py failu uz redaktoru — atvērt</div>
+  <div style="font:12px/2 var(--mono)">Ctrl+Enter — palaist (vai atlasīto)<br>Ctrl+S — saglabāt (mākonī)<br>Ctrl+Space — papildināt kodu<br>Ctrl+F / Ctrl+G — meklēt / nākamais<br>Ctrl+Q — salocīt bloku<br>Ctrl+/ — komentēt rindu<br>Tab / Shift+Tab — atkāpe<br>Ctrl+D — dublēt rindu<br>Alt+↑/↓ — pārvietot rindu<br>Ctrl+H — meklēt un aizvietot<br>Alt+Shift+F — sakopt kodu<br>Tab pēc fori, forx, ifx, ife, whl, defn, cls, tryx, main, inp, prn — gatavs kods<br>↑/↓ ievades rindā — iepriekšējās ievades<br>Dubultklikšķis uz cilnes — pārsaukt<br>Vilkt .py failu uz redaktoru — atvērt</div>
   <div class="acts" style="margin-top:12px"><button class="btn" onclick="closeModal('keys-modal')">Aizvērt</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -290,7 +290,19 @@ if (!files || typeof files !== 'object' || !Object.keys(files).length) files = {
 let active = localStorage.getItem('pylv_active'); if (!(active in files)) active = Object.keys(files)[0];
 
 const editor = CodeMirror.fromTextArea($('code'), {mode:'python',lineNumbers:true,autoCloseBrackets:true,matchBrackets:true,styleActiveLine:true,foldGutter:{rangeFinder:CodeMirror.fold.indent},gutters:['CodeMirror-linenumbers','CodeMirror-foldgutter'],indentUnit:4,indentWithTabs:false,
-  extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelected('add'):cm.replaceSelection('    '),'Ctrl-/':'toggleComment','Ctrl-Q':cm=>cm.foldCode(cm.getCursor()),'Ctrl-F':'findPersistent','Cmd-F':'findPersistent','Cmd-/':'toggleComment','Ctrl-Enter':()=>runCode(),'Cmd-Enter':()=>runCode(),'Shift-Tab':'indentLess','Ctrl-H':'replace','Ctrl-D':cm=>{const c=cm.getCursor(),l=cm.getLine(c.line);cm.replaceRange('\n'+l,{line:c.line,ch:l.length});cm.setCursor({line:c.line+1,ch:c.ch})},'Alt-Up':cm=>moveLine(cm,-1),'Alt-Down':cm=>moveLine(cm,1)}});
+  extraKeys:{Tab:cm=>cm.somethingSelected()?cm.indentSelected('add'):(expandSnip(cm)||cm.replaceSelection('    ')),'Ctrl-/':'toggleComment','Ctrl-Q':cm=>cm.foldCode(cm.getCursor()),'Ctrl-F':'findPersistent','Cmd-F':'findPersistent','Cmd-/':'toggleComment','Ctrl-Enter':()=>runCode(),'Cmd-Enter':()=>runCode(),'Shift-Tab':'indentLess','Ctrl-H':'replace','Ctrl-D':cm=>{const c=cm.getCursor(),l=cm.getLine(c.line);cm.replaceRange('\n'+l,{line:c.line,ch:l.length});cm.setCursor({line:c.line+1,ch:c.ch})},'Alt-Up':cm=>moveLine(cm,-1),'Alt-Down':cm=>moveLine(cm,1),'Shift-Alt-F':cm=>cleanCode(cm)}});
+const SNIPS={fori:'for i in range(|):\n    ',forx:'for x in |:\n    ',ifx:'if |:\n    ',ife:'if |:\n    \nelse:\n    ',whl:'while |:\n    ',defn:'def |():\n    ',cls:'class |:\n    def __init__(self):\n        ',tryx:'try:\n    |\nexcept Exception as e:\n    print(e)',main:'def main():\n    |\n\nif __name__ == "__main__":\n    main()',inp:'int(input("|"))',prn:'print(|)'};
+function expandSnip(cm){
+  const c=cm.getCursor(), m=cm.getLine(c.line).slice(0,c.ch).match(/[A-Za-z_]\w*$/);
+  if (!m || !Object.prototype.hasOwnProperty.call(SNIPS,m[0])) return false;
+  const sn=SNIPS[m[0]], ind=cm.getLine(c.line).match(/^\s*/)[0], start=c.ch-m[0].length, pos=sn.indexOf('|');
+  cm.replaceRange(sn.replace('|','').split('\n').join('\n'+ind),{line:c.line,ch:start},c);
+  const before=sn.slice(0,pos).split('\n').join('\n'+ind).split('\n');
+  cm.setCursor({line:c.line+before.length-1,ch:before.length===1?start+before[0].length:before[before.length-1].length});
+  return true;
+}
+function cleanCode(cm){const v=cm.getValue(),n=v.replace(/\t/g,'    ').split('\n').map(l=>l.replace(/\s+$/,'')).join('\n').replace(/\n{3,}/g,'\n\n').replace(/\s*$/,'\n');if(n===v)return toast('Kods jau ir tīrs');const c=cm.getCursor();cm.setValue(n);cm.setCursor(c);toast('Kods sakopts ✓')}
+W({cleanCodeBtn(){cleanCode(editor)}});
 function moveLine(cm,d){const c=cm.getCursor(),a=c.line,b=a+d;if(b<0||b>=cm.lineCount())return;const x=cm.getLine(a),y=cm.getLine(b),lo=Math.min(a,b),hi=Math.max(a,b);cm.operation(()=>{cm.replaceRange(d<0?x+'\n'+y:y+'\n'+x,{line:lo,ch:0},{line:hi,ch:cm.getLine(hi).length});cm.setCursor({line:b,ch:c.ch})})}
 editor.setValue(files[active]);
 const KW='False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield print input len range int float str list dict set tuple bool sum min max abs round sorted reversed enumerate zip map filter open type isinstance append extend insert remove pop keys values items join split strip replace format lower upper random math randint choice shuffle uniform sqrt pi floor ceil time sleep datetime startswith endswith count index sort reverse title capitalize isdigit isalpha lstrip rstrip any all chr ord divmod pow exit self super staticmethod property'.split(' ');
@@ -305,7 +317,7 @@ const hintOpts={hint:pyHint,completeSingle:false};
 editor.on('inputRead',(cm,ch)=>{ if (/\w/.test(ch.text[0]||'')&&!cm.state.completionActive) cm.showHint(hintOpts); });
 editor.addKeyMap({'Ctrl-Space':cm=>cm.showHint(hintOpts)});
 let fs=+localStorage.getItem('pylv_fs')||14;
-function applyFs(){ editor.getWrapperElement().style.fontSize=fs+'px'; editor.refresh(); }
+function applyFs(){ editor.getWrapperElement().style.fontSize=fs+'px'; $('out').style.fontSize=Math.max(11,fs-1)+'px'; editor.refresh(); }
 W({fontSize(d){ fs=Math.min(24,Math.max(10,fs+d)); localStorage.setItem('pylv_fs',fs); applyFs(); }});
 applyFs();
 editor.setOption('lineWrapping',localStorage.getItem('pylv_wrap')==='1');
@@ -365,7 +377,7 @@ function saveNow(){
   else toast('Saglabāts lokāli — pieslēdzies, lai glabātu mākonī');
 }
 editor.on('change', () => { clearErr(); if (loading) return; const v=editor.getValue(); if (v===files[active]) return; files[active]=v; persist(active); });
-editor.on('cursorActivity', () => { const c=editor.getCursor(); $('st-right').textContent = `Rd ${c.line+1}, Kol ${c.ch+1}`; });
+editor.on('cursorActivity', () => { const c=editor.getCursor(), sl=editor.getSelection().length; $('st-right').textContent = `Rd ${c.line+1}, Kol ${c.ch+1}`+(sl?` · atlasīti ${sl}`:''); });
 
 function renderTabs(){
   $('tabs').innerHTML = Object.keys(files).map(n => `<div class="tab ${n===active?'active':''}" data-n="${esc(n)}"><span>${esc(n)}</span><span class="x" data-x="${esc(n)}">×</span></div>`).join('');
@@ -409,6 +421,7 @@ W({
   handleFileUpload(e){ [...e.target.files].forEach(f => { const r=new FileReader(); r.onload=()=>{ const n=uniqueName(/\.(py|txt)$/i.test(f.name)?f.name:f.name+'.py'); files[n]=String(r.result); switchFile(n,true); }; r.readAsText(f); }); e.target.value=''; },
   downloadActiveFile(){ dl(new Blob([editor.getValue()],{type:'text/x-python'}),active); },
   async downloadZip(){ const z=new JSZip(); files[active]=editor.getValue(); for (const n in files) z.file(n,files[n]); dl(await z.generateAsync({type:'blob'}),'py-lv-darbi.zip'); },
+  downloadConsole(){ dl(new Blob([$('out').innerText],{type:'text/plain'}),'izvade.txt'); },
   copyConsole(){ navigator.clipboard.writeText($('out').innerText).then(()=>toast('Nokopēts ✓'),()=>toast('Neizdevās kopēt')); },
   clearConsole(){ $('out').textContent=''; },
   openModal:id=>$(id).classList.add('open'), closeModal:id=>$(id).classList.remove('open')
@@ -419,9 +432,10 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey)&&e.key.to
 /* ---------- Izmēru maiņa ---------- */
 (() => {
   const r=$('resizer'), p=$('editor-pane'), w=$('workspace'); let on=false;
+  const sv=localStorage.getItem('pylv_split'); if (sv&&/^\d+(\.\d+)?%$/.test(sv)) p.style.width=sv;
   r.addEventListener('pointerdown', e => { on=true; r.classList.add('drag'); r.setPointerCapture(e.pointerId); });
   r.addEventListener('pointermove', e => { if(!on) return; const b=w.getBoundingClientRect(); p.style.width=Math.min(Math.max((e.clientX-b.left)/b.width*100,20),80)+'%'; editor.refresh(); });
-  r.addEventListener('pointerup', () => { on=false; r.classList.remove('drag'); });
+  r.addEventListener('pointerup', () => { on=false; r.classList.remove('drag'); localStorage.setItem('pylv_split',p.style.width); });
 })();
 
 /* ---------- Python (Pyodide) ---------- */
@@ -629,7 +643,9 @@ for _m in ${JSON.stringify(mods)}: sys.modules.pop(_m, None)
 importlib.invalidate_caches()`); if (/^\s*(import|from)\s+\w/m.test(code)) await pyodide.loadPackagesFromImports(code,{messageCallback:m=>print(m,'sys'),errorCallback:()=>{}});
       if (/matplotlib/.test(code) && !mplReady){ await pyodide.loadPackage('matplotlib'); await pyodide.runPythonAsync(MPL); mplReady=true; }
       await execUser(code,g); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
-    catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); const h=errHint(String(e.message||e)); if (h) print('💡 '+h,'hint'); }
+    catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); const h=errHint(String(e.message||e)); if (h) print('💡 '+h,'hint');
+      const mm=String(e.message||e).match(/No module named '([\w-]+)/);
+      if (mm && !((mm[1]+'.py') in files)){ print('Mēģinu uzstādīt «'+mm[1]+'»...','sys'); try { await pyodide.loadPackage('micropip'); await pyodide.pyimport('micropip').install(mm[1]); addPkg(mm[1]); print('Pakotne «'+mm[1]+'» uzstādīta — nospied ▶ vēlreiz.','sys'); } catch(x){ print('Neizdevās uzstādīt «'+mm[1]+'»: '+String(x.message||x).split('\n').pop(),'err'); } } }
     hideInput();
     try { g.destroy(); } catch(e){}
     snapshot(fn,full,ok?'palaists ✓':'kļūda'); running=false; $('run-btn').disabled=false; $('py-dot').classList.remove('busy');
