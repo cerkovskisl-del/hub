@@ -74,6 +74,10 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
 #editor-wrap{flex:1;min-height:0;display:flex}#editor-wrap .CodeMirror{width:100%}
 #out{flex:1;padding:14px;overflow-y:auto;font:13px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word}
 .err{color:var(--red)}.sys{color:var(--muted);font-size:12px}
+#inbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--accent);background:var(--bg);font:13px var(--mono);flex-shrink:0}
+#inlabel{color:var(--accent);white-space:pre-wrap;overflow-wrap:anywhere;max-width:55%}
+#inbox{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:13px var(--mono);caret-color:var(--accent)}
+#inbox::placeholder{color:var(--muted)}
 .status{height:24px;background:var(--surface);border-top:1px solid var(--border);padding:0 12px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
 .backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;z-index:100;padding:16px}
 .backdrop.open{display:flex}
@@ -114,6 +118,7 @@ div.CodeMirror-dialog{background:var(--surface);color:var(--text);border-bottom:
     <section class="console-pane">
       <div class="ph"><span data-i="con">Konsole</span><div style="display:flex;gap:12px"><span onclick="copyConsole()" data-i="copy">Kopēt</span><span onclick="clearConsole()" data-i="clear">Notīrīt</span></div></div>
       <div id="out"><div class="sys">Ielādē Python vidi...</div></div>
+      <div id="inbar" class="hidden"><span id="inlabel"></span><input id="inbox" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="Ievadi un spied Enter (Ctrl+C — apturēt)"></div>
     </section>
   </main>
   <footer class="status"><span id="st-left">Ctrl+Enter — palaist (vai atlasīto) · Ctrl+S — saglabāt · Ctrl+Space — papildināt</span><span style="display:flex;gap:14px"><span onclick="openModal('keys-modal')" style="cursor:pointer" title="Īsinājumtaustiņi">⌨</span><span id="cloud-st"></span><span onclick="openHistory()" style="cursor:pointer" title="Faila versijas">🕘 Vēsture</span><span id="st-right"></span></span></footer>
@@ -410,6 +415,165 @@ plt.show = _show
 `;
 W({ showPlot(b){ const i=document.createElement('img'); i.src='data:image/png;base64,'+b; i.alt='grafiks'; i.style.cssText='max-width:100%;background:#fff;border-radius:8px;margin:6px 0;display:block'; out.appendChild(i); out.scrollTop=out.scrollHeight; } });
 const out = $('out');
+/* ---------- input() ievades rinda konsoles apakšā ---------- */
+let inWait=null, pyRun=null;
+function hideInput(){ inWait=null; $('inbar').classList.add('hidden'); }
+function endInput(v,abort){
+  const w=inWait; if (!w) return; hideInput();
+  if (abort){ print(w.p+'^C','sys'); w.rej(new Error('stop')); } else { print(w.p+v); w.res(v); }
+}
+W({ pylvInput(p){ return new Promise((res,rej)=>{
+  p=String(p??''); inWait={res,rej,p};
+  $('inlabel').textContent=p||'›'; $('inbox').value=''; $('inbar').classList.remove('hidden');
+  out.scrollTop=out.scrollHeight; $('inbox').focus();
+}); } });
+$('inbox').addEventListener('keydown', e => {
+  const b=$('inbox');
+  if (e.key==='Enter'){ e.preventDefault(); endInput(b.value); }
+  else if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&b.selectionStart===b.selectionEnd){ e.preventDefault(); endInput(null,true); }
+});
+const INPUT_PY = String.raw`
+import ast, inspect, traceback, sys
+
+class _Unsup(Exception):
+    pass
+
+_SC = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+
+def _own(node):
+    st = list(ast.iter_child_nodes(node))
+    while st:
+        n = st.pop()
+        yield n
+        if not isinstance(n, _SC):
+            st.extend(ast.iter_child_nodes(n))
+
+def _isinp(c):
+    return isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == 'input'
+
+def _cname(c):
+    f = c.func
+    if isinstance(f, ast.Name):
+        return f.id
+    if isinstance(f, ast.Attribute):
+        return f.attr
+    return None
+
+def _hit(scope, needy):
+    for n in _own(scope):
+        if isinstance(n, ast.Call) and (_isinp(n) or _cname(n) in needy):
+            return True
+    return False
+
+def _compile(src):
+    tree = ast.parse(src, '<exec>')
+    nodes = list(ast.walk(tree))
+    if not any(_isinp(n) for n in nodes):
+        return None
+    funcs = [n for n in nodes if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    needy = set()
+    while True:
+        add = {f.name for f in funcs if isinstance(f, ast.FunctionDef) and f.name not in needy and _hit(f, needy)}
+        if not add:
+            break
+        needy |= add
+    for f in funcs:
+        if isinstance(f, ast.FunctionDef) and f.name in needy:
+            if f.name.startswith('__') and f.name.endswith('__'):
+                raise _Unsup()
+            if any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in _own(f)):
+                raise _Unsup()
+    calls = {id(n.func) for n in nodes if isinstance(n, ast.Call)}
+    for n in nodes:
+        if isinstance(n, (ast.Lambda, ast.ClassDef)) and _hit(n, needy):
+            raise _Unsup()
+        if isinstance(n, ast.GeneratorExp) and any(isinstance(m, ast.Call) and (_isinp(m) or _cname(m) in needy) for m in ast.walk(n)):
+            raise _Unsup()
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in needy and id(n) not in calls:
+            raise _Unsup()
+        if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Load) and n.attr in needy and id(n) not in calls:
+            raise _Unsup()
+
+    class T(ast.NodeTransformer):
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            if _isinp(node):
+                node.func = ast.copy_location(ast.Name('_pylv_input', ast.Load()), node.func)
+                return ast.copy_location(ast.Await(node), node)
+            if _cname(node) in needy:
+                w = ast.copy_location(ast.Call(ast.Name('_pylv_aw', ast.Load()), [node], []), node)
+                return ast.copy_location(ast.Await(w), node)
+            return node
+        def visit_FunctionDef(self, node):
+            self.generic_visit(node)
+            if node.name in needy:
+                new = ast.AsyncFunctionDef(**{k: getattr(node, k) for k in node._fields if hasattr(node, k)})
+                return ast.copy_location(new, node)
+            return node
+
+    tree = T().visit(tree)
+    ast.fix_missing_locations(tree)
+    return compile(tree, '<exec>', 'exec', flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT, dont_inherit=True)
+
+def _fmt(e):
+    te = traceback.TracebackException.from_exception(e)
+    todo, seen = [te], set()
+    while todo:
+        x = todo.pop()
+        if id(x) in seen:
+            continue
+        seen.add(id(x))
+        x.stack = traceback.StackSummary.from_list([f for f in x.stack if f.filename != '<pylv>'])
+        for c in (x.__cause__, x.__context__):
+            if c is not None:
+                todo.append(c)
+    return ''.join(te.format()).strip()
+
+async def _pylv_aw(x):
+    if inspect.isawaitable(x):
+        return await x
+    return x
+
+async def _pylv_input(prompt=''):
+    from js import pylvInput
+    try:
+        sys.stdout.flush()
+    except Exception:
+        pass
+    try:
+        return await pylvInput(str(prompt))
+    except Exception:
+        raise KeyboardInterrupt from None
+
+async def _pylv_run(src, g):
+    try:
+        co = _compile(src)
+    except Exception:
+        return False
+    if co is None:
+        return False
+    g['_pylv_input'] = _pylv_input
+    g['_pylv_aw'] = _pylv_aw
+    try:
+        if co.co_flags & inspect.CO_COROUTINE:
+            await eval(co, g)
+        else:
+            exec(co, g)
+    except BaseException as e:
+        return _fmt(e)
+    return None
+`;
+async function execUser(code,g){
+  let r=false;
+  if (/\binput\b/.test(code)){
+    try {
+      if (!pyRun){ pyodide.globals.set('_pylv_src',INPUT_PY); pyodide.runPython("exec(compile(_pylv_src,'<pylv>','exec'),globals())"); pyRun=pyodide.globals.get('_pylv_run'); }
+      r = await pyRun(code,g);
+    } catch(e){ console.error(e); r=false; }
+  }
+  if (r===false){ await pyodide.runPythonAsync(code, {globals: g}); return; }
+  if (r) throw new Error(r);
+}
 function print(txt, cls){ const d=document.createElement('div'); if(cls) d.className=cls; d.textContent=txt; out.appendChild(d); while (out.childElementCount>3000) out.firstChild.remove(); out.scrollTop=out.scrollHeight; }
 async function initPython(){
   try {
@@ -436,8 +600,9 @@ if '' not in sys.path: sys.path.insert(0, '')
 for _m in ${JSON.stringify(mods)}: sys.modules.pop(_m, None)
 importlib.invalidate_caches()`); if (/^\s*(import|from)\s+\w/m.test(code)) await pyodide.loadPackagesFromImports(code,{messageCallback:m=>print(m,'sys'),errorCallback:()=>{}});
       if (/matplotlib/.test(code) && !mplReady){ await pyodide.loadPackage('matplotlib'); await pyodide.runPythonAsync(MPL); mplReady=true; }
-      await pyodide.runPythonAsync(code,{globals:g}); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
+      await execUser(code,g); print(`— pabeigts ${((performance.now()-t0)/1000).toFixed(2)} s —`,'sys'); }
     catch(e){ ok=false; markErr(e,off); print(String(e.message||e).split('\n').filter(l=>!l.includes('/lib/python')&&!l.includes('pyodide/')).join('\n').trim(),'err'); }
+    hideInput();
     try { g.destroy(); } catch(e){}
     snapshot(fn,full,ok?'palaists ✓':'kļūda'); running=false; $('run-btn').disabled=false; $('py-dot').classList.remove('busy');
   },
